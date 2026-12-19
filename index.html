@@ -1100,6 +1100,31 @@ dialog#search{width:min(640px,calc(100vw - 24px));top:10vh;margin-top:0;max-heig
   .hcd{display:none}
 }
 @media (max-width:380px){.hero .names{font-size:39px}.hero .when{font-size:32px}.hbtn{font-size:13.5px}}
+
+/* ===== Base de datos en la nube ===== */
+.cloudbtn{position:relative}
+.cloudbtn::after{content:"";position:absolute;right:6px;bottom:6px;width:8px;height:8px;border-radius:50%;background:#9aa8b6;box-shadow:0 0 0 2px var(--noche)}
+.icon-btn.cloudbtn::after{box-shadow:0 0 0 2px var(--bg)}
+.cloudbtn.cs-ok::after{background:#3fbf7f}.cloudbtn.cs-sync::after{background:#e3b45a;animation:clp 1s ease-in-out infinite alternate}.cloudbtn.cs-warn::after{background:#e3b45a}.cloudbtn.cs-bad::after{background:#d4515f}
+@keyframes clp{to{opacity:.35}}
+.cloudp{margin-bottom:16px}
+.cloudp p{margin:8px 0 0;color:var(--ink2);font-size:13.5px;line-height:1.5;max-width:70ch}
+.cl-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cl-stat{display:inline-flex;align-items:center;gap:8px;font-size:14px;margin-top:4px}
+.cl-stat i{width:10px;height:10px;border-radius:50%;background:#3fbf7f;box-shadow:0 0 0 4px #3fbf7f26}
+.cl-stat.cs-sync i,.cl-stat.cs-warn i{background:#e3b45a;box-shadow:0 0 0 4px #e3b45a26}.cl-stat.cs-bad i{background:#d4515f;box-shadow:0 0 0 4px #d4515f26}
+.cl-stat span{color:var(--muted);font-size:13px}
+.cl-note{font-size:12px!important;color:var(--muted)!important}
+.cl-p{margin:0 0 12px;color:var(--ink2);line-height:1.5}
+.cl-choice{display:grid;gap:8px}
+.cl-choice label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;cursor:pointer;font-weight:400}
+.cl-choice label:has(input:checked){border-color:var(--champ);background:var(--champsoft)}
+.cl-choice span{display:grid}.cl-choice small{color:var(--muted);font-size:12px}
+.cl-list{display:grid;gap:6px;max-height:50vh;overflow:auto}
+.cl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.cl-row span{display:grid}.cl-row small{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.cloudbtn.cs-sync::after{animation:none}}
+#abUndo:disabled{display:none}
 </style>
 </head>
 <body>
@@ -1116,10 +1141,11 @@ dialog#search{width:min(640px,calc(100vw - 24px));top:10vh;margin-top:0;max-heig
     <div class="ab-t"><b id="abTitle">Dashboard</b><small>Andrea &amp; Leo</small></div>
     <span class="ab-count" id="abCount"></span>
     <button class="ab-btn" data-act="search" aria-label="Buscar"><i data-ic="search"></i></button>
+    <button class="ab-btn cloudbtn" data-act="cloudOpen" aria-label="Base de datos"><i data-ic="cloud"></i></button>
     <button class="ab-btn" data-act="undo" id="abUndo" aria-label="Deshacer"><i data-ic="undo"></i></button>
   </header>
   <main class="main">
-    <div class="topbar"><button class="searchbtn" data-act="search"><i data-ic="search"></i><span>Buscar invitados, mesas, pendientes, proveedores…</span><kbd>Ctrl K</kbd></button><span class="grow"></span><button class="icon-btn tb-undo" data-act="undo" id="undoBtn" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled><i data-ic="undo"></i></button><button class="btn champ" data-act="quick"><i data-ic="plus"></i>Agregar</button></div>
+    <div class="topbar"><button class="searchbtn" data-act="search"><i data-ic="search"></i><span>Buscar invitados, mesas, pendientes, proveedores…</span><kbd>Ctrl K</kbd></button><span class="grow"></span><button class="icon-btn cloudbtn" data-act="cloudOpen" aria-label="Base de datos"><i data-ic="cloud"></i></button><button class="icon-btn tb-undo" data-act="undo" id="undoBtn" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled><i data-ic="undo"></i></button><button class="btn champ" data-act="quick"><i data-ic="plus"></i>Agregar</button></div>
     <section class="view active" id="dashboard"><div id="dashBody"></div></section>
 
     <section class="view" id="calendar">
@@ -1284,6 +1310,7 @@ dialog#search{width:min(640px,calc(100vw - 24px));top:10vh;margin-top:0;max-heig
 
     <section class="view" id="details">
       <div class="vhead"><div><h2>Configuración</h2><p>Datos de la boda, decisiones, notas y copias de seguridad. Los cambios se guardan solos.</p></div><span class="saved" id="savedMsg"></span></div>
+      <div class="panel cloudp" id="cloudPanel"></div>
       <div class="cols">
         <div class="panel">
           <div class="ph"><span class="t"><span class="ib"><i data-ic="rings"></i></span>Información general</span></div>
@@ -1385,7 +1412,7 @@ const hashView=()=>(location.hash||'').replace(/^#\/?/,'');
 const VIEWS=[...NAV.map(n=>n[0]),'venues','timeline'];
 const VIEW_TITLE={dashboard:'Dashboard',guests:'Invitados',seating:'Diseñador de mesas',budget:'Presupuesto y pagos',checklist:'Checklist',vendors:'Proveedores',venues:'Lugares',calendar:'Agenda',timeline:'Cronograma del día',inspo:'Inspiración y galería',details:'Configuración'};
 
-const ICON={undo:'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11',plus:'M12 5v14M5 12h14',minus:'M5 12h14',download:'M12 4v11M7 10l5 5 5-5M5 20h14',upload:'M12 20V9M7 14l5-5 5 5M5 4h14',home:'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z',calendar:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',checks:'M4 4h16v16H4zM8 12l3 3 5-6',users:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7.5M22 21a7 7 0 00-4.5-6.5',tables:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 3.5v.01M12 20.5v.01M3.5 12h.01M20.5 12h.01M6 6h.01M18 6h.01M6 18h.01M18 18h.01',wallet:'M3 7h15a3 3 0 013 3v8a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l11-4 1.5 4M16.5 14h.01',pin:'M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',briefcase:'M3 8h18v12H3zM8 8V5h8v3M3 13h18',image:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9h.01',clock:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',notes:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',heart:'M12 20s-7-4.4-9-9a5 5 0 019-3 5 5 0 019 3c-2 4.6-9 9-9 9z',gift:'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-1-3-5-4-5-1.5S10 7 12 7zM12 7c1-3 5-4 5-1.5S14 7 12 7z',camera:'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',music:'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z',utensils:'M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M18 3c-2 0-3 2-3 6v4h3M18 3v18',shirt:'M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z',car:'M5 16v3M19 16v3M3 12l2-6h14l2 6v4H3zM7 13h.01M17 13h.01',mail:'M3 6h18v12H3zM3 7l9 6 9-6',sparkles:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',rings:'M8.5 20a5 5 0 100-10 5 5 0 000 10zM15.5 20a5 5 0 100-10 5 5 0 000 10zM10 6l2-2.5L14 6',building:'M3 21h18M5 21V9l7-5 7 5v12M10 21v-5h4v5',dots:'M5 12h.01M12 12h.01M19 12h.01',star:'M12 2.8l2.9 5.9 6.4.9-4.7 4.6 1.1 6.4L12 17.6l-5.7 3 1.1-6.4L2.7 9.6l6.4-.9z',send:'M21 3L10 14M21 3l-7 18-4-7-7-4z',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2',chat:'M4 20l1.5-4A8 8 0 1112 20a8 8 0 01-3.8-1z',link:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',search:'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',check:'M5 12.5l4.5 4.5L19 7.5',x:'M6 6l12 12M18 6L6 18',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',edit:'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',chevL:'M15 6l-6 6 6 6',chevR:'M9 6l6 6-6 6',alert:'M12 9v4M12 17h.01M10.3 4.3L2.6 18a2 2 0 001.7 3h15.4a2 2 0 001.7-3L13.7 4.3a2 2 0 00-3.4 0z',rotL:'M3 4v6h6M3.5 15a9 9 0 102.1-9.4L3 10',rotR:'M21 4v6h-6M20.5 15a9 9 0 11-2.1-9.4L21 10',copy:'M9 9h11v11H9zM5 15H4V4h11v1',circle:'M12 19a7 7 0 100-14 7 7 0 000 14z',rect:'M3 8h18v8H3z',square:'M5 5h14v14H5z',head:'M2 10h20v6H2zM6 6v2M12 6v2M18 6v2',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',map:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',fit:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',print:'M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z',sliders:'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',columns:'M4 4h16v16H4zM9.5 4v16M14.5 4v16',palette:'M12 3a9 9 0 100 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 004-4c0-5.5-4-10-9-10zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01',flag:'M5 21V4M5 4h11l-2 4 2 4H5',chevD:'M6 9l6 6 6-6',cube:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',shield:'M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6zM9 12l2 2 4-4',settings:'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',more:'M4 7h16M4 12h16M4 17h10',flower:'M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM12 2.5c1.8 2 1.8 4.5 0 6.5-1.8-2-1.8-4.5 0-6.5zM12 15c1.8 2 1.8 4.5 0 6.5-1.8-2-1.8-4.5 0-6.5zM2.5 12c2-1.8 4.5-1.8 6.5 0-2 1.8-4.5 1.8-6.5 0zM15 12c2-1.8 4.5-1.8 6.5 0-2 1.8-4.5 1.8-6.5 0z',door:'M5 21V4a1 1 0 011-1h8l4 2v16M14 3v18M11 12h.01M3 21h18',stage:'M3 19h18M5 19v-8h14v8M8 11V7h8v4M12 3v2',glass:'M8 3h8l-1 7a3 3 0 01-6 0zM12 13v7M8 21h8',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',drop:'M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z',user:'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',palm:'M12 21c0-5 .5-8 1.5-11M13.5 10C12 6 8 5 4 7c3 0 6 .5 9.5 3zM13.5 10c1-4 5-6 8-4-3 0-5.5 1.5-8 4zM13.5 10c3-1 6 0 7.5 3-2.5-1.5-5-2-7.5-3zM13.5 10C10 9 6 10.5 4.5 14c2.5-2 5.5-3 9-4z',tree:'M12 21v-6M12 15c-4.5 0-7-2.5-7-5.5S7.5 4 10 4c.8-1 3.2-1 4 0 2.5 0 5 2.5 5 5.5S16.5 15 12 15zM9 18h6',arch:'M5 21V10a7 7 0 0114 0v11M3 21h4M17 21h4M8.5 6.5l.01.01M12 4.5v.01M15.5 6.5v.01',rows:'M4 6h3M4 11h3M4 16h3M17 6h3M17 11h3M17 16h3M12 4v16',tent:'M2 20L12 4l10 16zM12 4v16M8 20l4-6 4 6',bulb:'M3 5c3 4 6 4 9 0 3 4 6 4 9 0M6 7.5v2M12 5v2M18 7.5v2M6 11a1.2 1.2 0 100-.01M12 8.5a1.2 1.2 0 100-.01M18 11a1.2 1.2 0 100-.01',hedge:'M3 17h18M4 17c-1-3 1-5 3-4 0-3 4-3 5-1 1-2 5-2 5 1 2-1 4 1 3 4M6 17v3M18 17v3',umbrella:'M12 3a9 9 0 019 9H3a9 9 0 019-9zM12 12v7a2 2 0 004 0M12 3v-.5',flame:'M12 21c4 0 6.5-2.6 6.5-6 0-4-3.5-6-4-10-2.5 2-4 4-4 6.5-1-1-1.5-2-1.5-3.5C7 10 5.5 12.5 5.5 15c0 3.4 2.5 6 6.5 6zM9 21c0-2 1.5-3 3-4.5 1.5 1.5 3 2.5 3 4.5',lantern:'M9 6h6l1 9H8zM10 6V4h4v2M8 15h8M12 15v6M9 21h6M12 9v3',path:'M7 3l-2 18M17 3l2 18M6.6 7h10.8M6.1 12h11.8M5.6 17h12.8',waves:'M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',sunset:'M7 16a5 5 0 0110 0M2 16h20M5 20h14M12 4v4M4.2 9.2l1.4 1.4M19.8 9.2l-1.4 1.4M9 6l3-3 3 3',moon:'M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z',hoop:'M12 19a7 7 0 100-14 7 7 0 000 14zM8 21h8M5.5 9.5l1.5.5M6 14.5l1.4-.6M9 18l.8-1.2',boat:'M3 13h18l-3 5H6zM12 13V4l6 7h-6M12 6L7 11h5',rail:'M3 6h18M3 18h18M5 6v12M19 6v12M9 8c-1 2 1 3 0 4s1 3 0 4M15 8c-1 2 1 3 0 4s1 3 0 4',wall:'M3 6h18v12H3zM3 10h18M3 14h18M8 6v4M15 6v4M11 10v4M6 14v4M17 14v4'};
+const ICON={undo:'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11',plus:'M12 5v14M5 12h14',minus:'M5 12h14',download:'M12 4v11M7 10l5 5 5-5M5 20h14',upload:'M12 20V9M7 14l5-5 5 5M5 4h14',home:'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z',calendar:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',checks:'M4 4h16v16H4zM8 12l3 3 5-6',users:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7.5M22 21a7 7 0 00-4.5-6.5',tables:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 3.5v.01M12 20.5v.01M3.5 12h.01M20.5 12h.01M6 6h.01M18 6h.01M6 18h.01M18 18h.01',wallet:'M3 7h15a3 3 0 013 3v8a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l11-4 1.5 4M16.5 14h.01',pin:'M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',briefcase:'M3 8h18v12H3zM8 8V5h8v3M3 13h18',image:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9h.01',clock:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',notes:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',heart:'M12 20s-7-4.4-9-9a5 5 0 019-3 5 5 0 019 3c-2 4.6-9 9-9 9z',gift:'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-1-3-5-4-5-1.5S10 7 12 7zM12 7c1-3 5-4 5-1.5S14 7 12 7z',camera:'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',music:'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z',utensils:'M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M18 3c-2 0-3 2-3 6v4h3M18 3v18',shirt:'M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z',car:'M5 16v3M19 16v3M3 12l2-6h14l2 6v4H3zM7 13h.01M17 13h.01',mail:'M3 6h18v12H3zM3 7l9 6 9-6',sparkles:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',rings:'M8.5 20a5 5 0 100-10 5 5 0 000 10zM15.5 20a5 5 0 100-10 5 5 0 000 10zM10 6l2-2.5L14 6',building:'M3 21h18M5 21V9l7-5 7 5v12M10 21v-5h4v5',dots:'M5 12h.01M12 12h.01M19 12h.01',star:'M12 2.8l2.9 5.9 6.4.9-4.7 4.6 1.1 6.4L12 17.6l-5.7 3 1.1-6.4L2.7 9.6l6.4-.9z',send:'M21 3L10 14M21 3l-7 18-4-7-7-4z',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2',chat:'M4 20l1.5-4A8 8 0 1112 20a8 8 0 01-3.8-1z',link:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',search:'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',check:'M5 12.5l4.5 4.5L19 7.5',x:'M6 6l12 12M18 6L6 18',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',edit:'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',chevL:'M15 6l-6 6 6 6',chevR:'M9 6l6 6-6 6',alert:'M12 9v4M12 17h.01M10.3 4.3L2.6 18a2 2 0 001.7 3h15.4a2 2 0 001.7-3L13.7 4.3a2 2 0 00-3.4 0z',rotL:'M3 4v6h6M3.5 15a9 9 0 102.1-9.4L3 10',rotR:'M21 4v6h-6M20.5 15a9 9 0 11-2.1-9.4L21 10',copy:'M9 9h11v11H9zM5 15H4V4h11v1',circle:'M12 19a7 7 0 100-14 7 7 0 000 14z',rect:'M3 8h18v8H3z',square:'M5 5h14v14H5z',head:'M2 10h20v6H2zM6 6v2M12 6v2M18 6v2',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',map:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',fit:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',print:'M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z',sliders:'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',columns:'M4 4h16v16H4zM9.5 4v16M14.5 4v16',palette:'M12 3a9 9 0 100 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 004-4c0-5.5-4-10-9-10zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01',flag:'M5 21V4M5 4h11l-2 4 2 4H5',chevD:'M6 9l6 6 6-6',cube:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',shield:'M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6zM9 12l2 2 4-4',settings:'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',more:'M4 7h16M4 12h16M4 17h10',flower:'M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM12 2.5c1.8 2 1.8 4.5 0 6.5-1.8-2-1.8-4.5 0-6.5zM12 15c1.8 2 1.8 4.5 0 6.5-1.8-2-1.8-4.5 0-6.5zM2.5 12c2-1.8 4.5-1.8 6.5 0-2 1.8-4.5 1.8-6.5 0zM15 12c2-1.8 4.5-1.8 6.5 0-2 1.8-4.5 1.8-6.5 0z',door:'M5 21V4a1 1 0 011-1h8l4 2v16M14 3v18M11 12h.01M3 21h18',stage:'M3 19h18M5 19v-8h14v8M8 11V7h8v4M12 3v2',glass:'M8 3h8l-1 7a3 3 0 01-6 0zM12 13v7M8 21h8',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',drop:'M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z',user:'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',cloud:'M7 18.5a4.5 4.5 0 01-.7-8.95A6 6 0 0117.7 9.1 4.2 4.2 0 0117 18.5z',palm:'M12 21c0-5 .5-8 1.5-11M13.5 10C12 6 8 5 4 7c3 0 6 .5 9.5 3zM13.5 10c1-4 5-6 8-4-3 0-5.5 1.5-8 4zM13.5 10c3-1 6 0 7.5 3-2.5-1.5-5-2-7.5-3zM13.5 10C10 9 6 10.5 4.5 14c2.5-2 5.5-3 9-4z',tree:'M12 21v-6M12 15c-4.5 0-7-2.5-7-5.5S7.5 4 10 4c.8-1 3.2-1 4 0 2.5 0 5 2.5 5 5.5S16.5 15 12 15zM9 18h6',arch:'M5 21V10a7 7 0 0114 0v11M3 21h4M17 21h4M8.5 6.5l.01.01M12 4.5v.01M15.5 6.5v.01',rows:'M4 6h3M4 11h3M4 16h3M17 6h3M17 11h3M17 16h3M12 4v16',tent:'M2 20L12 4l10 16zM12 4v16M8 20l4-6 4 6',bulb:'M3 5c3 4 6 4 9 0 3 4 6 4 9 0M6 7.5v2M12 5v2M18 7.5v2M6 11a1.2 1.2 0 100-.01M12 8.5a1.2 1.2 0 100-.01M18 11a1.2 1.2 0 100-.01',hedge:'M3 17h18M4 17c-1-3 1-5 3-4 0-3 4-3 5-1 1-2 5-2 5 1 2-1 4 1 3 4M6 17v3M18 17v3',umbrella:'M12 3a9 9 0 019 9H3a9 9 0 019-9zM12 12v7a2 2 0 004 0M12 3v-.5',flame:'M12 21c4 0 6.5-2.6 6.5-6 0-4-3.5-6-4-10-2.5 2-4 4-4 6.5-1-1-1.5-2-1.5-3.5C7 10 5.5 12.5 5.5 15c0 3.4 2.5 6 6.5 6zM9 21c0-2 1.5-3 3-4.5 1.5 1.5 3 2.5 3 4.5',lantern:'M9 6h6l1 9H8zM10 6V4h4v2M8 15h8M12 15v6M9 21h6M12 9v3',path:'M7 3l-2 18M17 3l2 18M6.6 7h10.8M6.1 12h11.8M5.6 17h12.8',waves:'M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',sunset:'M7 16a5 5 0 0110 0M2 16h20M5 20h14M12 4v4M4.2 9.2l1.4 1.4M19.8 9.2l-1.4 1.4M9 6l3-3 3 3',moon:'M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z',hoop:'M12 19a7 7 0 100-14 7 7 0 000 14zM8 21h8M5.5 9.5l1.5.5M6 14.5l1.4-.6M9 18l.8-1.2',boat:'M3 13h18l-3 5H6zM12 13V4l6 7h-6M12 6L7 11h5',rail:'M3 6h18M3 18h18M5 6v12M19 6v12M9 8c-1 2 1 3 0 4s1 3 0 4M15 8c-1 2 1 3 0 4s1 3 0 4',wall:'M3 6h18v12H3zM3 10h18M3 14h18M8 6v4M15 6v4M11 10v4M6 14v4M17 14v4'};
 const FILLED=new Set(['star']);
 const ic=(n,cls='')=>`<svg class="ic${FILLED.has(n)?' fill':''}${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]||ICON.dots}"/></svg>`;
 const CAT_ICON={'Planeación':'notes','Ceremonia':'rings','Recepción':'building','Invitados':'users','Vestuario':'shirt','Fotografía y video':'camera','Decoración':'sparkles','Música':'music','Logística':'car','Papelería':'mail','Detalles':'gift','Cierre':'checks','Alimentación':'utensils','Invitaciones':'mail','Transporte':'car'};
@@ -1495,8 +1522,9 @@ function tStyle(t){const TH=THEMES[t.theme]||THEMES.clasica;return{cloth:t.cloth
 function tGroup(t){if(t.group)return t.group;const c={};t.seats.forEach(s=>{if(s&&!s.c){const g=guest(s.g);if(g){const f=fam(g.group);c[f]=(c[f]||0)+1}}});const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);if(!e.length)return'';if(e.length>1&&e[0][1]===e[1][1])return'M';return e[0][0]}
 let storageOK=true;
 function loadRaw(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){storageOK=false;return null}}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){if(storageOK){storageOK=false;toast('Este navegador no permite guardar más. Descarguen un respaldo para no perder los cambios.',{tone:'bad'})}}}
+function persist(){if(typeof cloudDirty==='function')cloudDirty();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){if(storageOK){storageOK=false;toast('Este navegador no permite guardar más. Descarguen un respaldo para no perder los cambios.',{tone:'bad'})}}}
 
+const HAD_LOCAL=(()=>{try{return!!localStorage.getItem(KEY)}catch(e){return false}})();
 let db=migrate(loadRaw());
 let undoStack=[];
 const snap=()=>JSON.stringify(db);
@@ -2355,6 +2383,109 @@ function cliff3D(X){
   wall(4,MIR_EDGE+2,4,depth-4);wall(L-4,MIR_EDGE+2,L-4,depth-4);wall(4,depth-4,L-4,depth-4);
 }
 
+/* ================= Base de datos en la nube (Vercel Blob) ================= */
+const CK='al_cloud_key',CE='al_cloud_etag',CS='al_cloud_saved',CD='al_cloud_dirty';
+const CLOUD={on:false,key:null,etag:null,savedAt:null,state:'off',msg:'',timer:0,busy:false,pending:false,applying:false,configured:null};
+const cloudAvail=()=>/^https?:$/.test(location.protocol);
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const deviceName=()=>{const u=navigator.userAgent;return/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'Navegador'};
+const hasLocalData=()=>db.guests.length||db.tables.length||db.budgets.length||db.vendors.length||db.events.length||!!db.details.date;
+async function capi(q,opt={}){const r=await fetch('/api/data'+q,Object.assign({cache:'no-store'},opt,{headers:Object.assign({'Content-Type':'application/json'},CLOUD.key?{'x-boda-key':CLOUD.key}:{},opt.headers||{})}));let j={};try{j=await r.json()}catch(e){}return{status:r.status,j}}
+function cloudMeta(etag,savedAt){CLOUD.etag=etag||null;CLOUD.savedAt=savedAt||null;lsSet(CE,CLOUD.etag);lsSet(CS,CLOUD.savedAt)}
+function cloudState(s,msg=''){CLOUD.state=s;CLOUD.msg=msg;renderCloud()}
+/* Une dos versiones sin perder nada: lo de este dispositivo gana en lo que ambos cambiaron. */
+function mergeDB(server,local){
+  const out=JSON.parse(JSON.stringify(server));
+  Object.keys(local).forEach(k=>{const L=local[k],S=out[k];
+    if(Array.isArray(L)&&Array.isArray(S)&&L.every(x=>x&&typeof x==='object'&&'id' in x)){const ix=new Map(S.map((x,i)=>[String(x.id),i]));L.forEach(x=>{const i=ix.get(String(x.id));if(i==null)S.push(x);else S[i]=x})}
+    else if(L&&typeof L==='object'&&!Array.isArray(L)&&S&&typeof S==='object'&&!Array.isArray(S))out[k]=Object.assign({},S,L);
+    else if(S===undefined)out[k]=L;});
+  return out;
+}
+function cloudApply(data,msg){CLOUD.applying=true;try{db=migrate(data);if(sel&&!selItem())sel=null;persist();renderAll();fillDetails()}finally{CLOUD.applying=false}if(msg)toast(msg)}
+function cloudDirty(){if(!CLOUD.on||CLOUD.applying)return;CLOUD.pending=true;lsSet(CD,'1');cloudState('pending');clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(()=>cloudPush(),1200)}
+async function cloudPush(force){
+  if(!CLOUD.on)return;if(CLOUD.busy){CLOUD.pending=true;return}
+  if(!force&&!hasLocalData()&&CLOUD.etag){CLOUD.pending=false;lsSet(CD,null);return cloudPull(true)}
+  CLOUD.busy=true;CLOUD.pending=false;cloudState('sync');
+  try{const{status,j}=await capi('',{method:'PUT',body:JSON.stringify({etag:CLOUD.etag,data:db,device:deviceName(),force:!!force})});
+    if(status===200){cloudMeta(j.etag,j.savedAt);if(!CLOUD.pending)lsSet(CD,null);cloudState('ok')}
+    else if(status===409&&j.data){const merged=mergeDB(j.data,JSON.parse(JSON.stringify(db)));cloudMeta(j.etag,j.savedAt);cloudApply(merged,'Unimos sus cambios con los que se hicieron en otro dispositivo');CLOUD.pending=true}
+    else if(status===401)cloudBadKey();
+    else cloudState('err',j.error||'No se pudo guardar en la nube');
+  }catch(e){CLOUD.pending=true;cloudState('offline')}
+  finally{CLOUD.busy=false;if(CLOUD.pending&&CLOUD.state!=='offline'&&CLOUD.state!=='err'&&CLOUD.state!=='off')setTimeout(()=>cloudPush(),300)}
+}
+async function cloudPull(full){
+  if(!CLOUD.on||CLOUD.busy||CLOUD.pending)return;
+  try{const h=full?{status:200,j:{etag:'?'}}:await capi('?op=head');if(h.status===401)return cloudBadKey();if(h.status!==200)return cloudState('err',h.j.error);
+    if(!h.j.etag){CLOUD.pending=true;return cloudPush()}
+    if(!full&&h.j.etag===CLOUD.etag){if(CLOUD.state!=='ok')cloudState('ok');return}
+    const{status,j}=await capi('');if(status===401)return cloudBadKey();if(status!==200)return;if(!j.data){CLOUD.pending=true;return cloudPush()}
+    if(CLOUD.pending||CLOUD.busy)return;
+    cloudMeta(j.etag,j.savedAt);const same=JSON.stringify(migrate(JSON.parse(JSON.stringify(j.data))))===JSON.stringify(db);if(!same)cloudApply(j.data,full?'':'Datos actualizados desde la nube');cloudState('ok');
+  }catch(e){cloudState('offline')}
+}
+function cloudBadKey(){CLOUD.on=false;CLOUD.key=null;lsSet(CK,null);cloudState('off');toast('La clave de la boda cambió o no es válida. Conecten este dispositivo de nuevo.',{tone:'bad'})}
+async function cloudInit(){
+  if(!cloudAvail()){renderCloud();return}
+  CLOUD.key=lsGet(CK);CLOUD.etag=lsGet(CE);CLOUD.savedAt=lsGet(CS);CLOUD.on=!!CLOUD.key;
+  addEventListener('focus',()=>cloudPull());document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPull()});
+  setInterval(()=>{if(!document.hidden)cloudPull();renderCloud()},30000);
+  addEventListener('online',()=>{if(CLOUD.on)CLOUD.pending?cloudPush():cloudPull()});
+  if(!HAD_LOCAL){lsSet(CD,null);lsSet(CE,null);CLOUD.etag=null}
+  if(CLOUD.on){cloudState('sync');if(lsGet(CD)){CLOUD.pending=true;cloudPush()}else{CLOUD.pending=false;await cloudPull(true)}return}
+  try{const{j}=await capi('?op=status');CLOUD.configured=!!j.configured}catch(e){CLOUD.configured=null}
+  renderCloud();
+  if(CLOUD.configured&&!sessionStorage.getItem('al_cloud_hint')){sessionStorage.setItem('al_cloud_hint','1');setTimeout(()=>toast('Sus datos están en la nube. Toquen la nube de arriba para conectar este dispositivo.'),1200)}
+}
+function cloudOpen(){
+  if(!cloudAvail()){openModal({title:'Base de datos en la nube',submit:'',body:`<p class="cl-p">Esta copia del archivo guarda solo en este navegador. Para guardar en la base de datos, usen la versión publicada:</p><p><a class="btn primary" href="https://boda-andrea-leo.vercel.app" target="_blank" rel="noopener">Abrir boda-andrea-leo.vercel.app</a></p>`});return}
+  if(CLOUD.on){switchView('details');setTimeout(()=>{const p=$('cloudPanel');p&&p.scrollIntoView({behavior:'smooth',block:'start'})},60);return}
+  const creating=CLOUD.configured===false;
+  openModal({title:creating?'Crear la base de datos':'Conectar este dispositivo',submit:creating?'Crear y guardar':'Conectar',
+    body:`<p class="cl-p">${creating?'Elijan una clave que solo conozcan ustedes dos. Con ella se conecta cada celular o computador y nadie más puede ver ni cambiar sus datos.':'Escriban la clave de la boda que crearon. Sus datos se cargan y desde ahí todo se guarda solo.'}</p>
+      <div class="fgrid">${fld('Clave de la boda',`<input name="key" type="password" autocomplete="${creating?'new-password':'current-password'}" minlength="8" required placeholder="Mínimo 8 caracteres">`,'full')}${creating?fld('Repitan la clave',`<input name="key2" type="password" autocomplete="new-password" required>`,'full'):''}
+      ${!creating&&hasLocalData()?`<div class="fld full">Este dispositivo ya tiene datos<div class="cl-choice"><label><input type="radio" name="mode" value="merge" checked><span><b>Unir con los de la nube</b><small>No se pierde nada de ninguno de los dos lados.</small></span></label><label><input type="radio" name="mode" value="cloud"><span><b>Usar solo los de la nube</b><small>Lo de este dispositivo se reemplaza.</small></span></label></div></div>`:''}</div>
+      <p class="cl-note">Guarden la clave en un lugar seguro. Si la olvidan, se puede cambiar desde Vercel sin perder los datos.</p>`,
+    onSubmit(d,f){const key=(d.key||'').trim();if(key.length<8)return'La clave debe tener al menos 8 caracteres.';if(creating&&key!==(d.key2||'').trim())return'Las dos claves no coinciden.';
+      const btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Conectando…';
+      (async()=>{try{
+        if(creating){const r=await capi('?op=setup',{method:'POST',body:JSON.stringify({key})});if(r.status!==200){f.querySelector('.merr').textContent=r.j.error||'No se pudo crear.';btn.disabled=false;btn.textContent='Crear y guardar';return}}
+        CLOUD.key=key;const{status,j}=await capi('');
+        if(status===401){CLOUD.key=null;f.querySelector('.merr').textContent='Esa no es la clave de la boda.';btn.disabled=false;btn.textContent='Conectar';return}
+        if(status!==200){CLOUD.key=null;f.querySelector('.merr').textContent=j.error||'No se pudo conectar.';btn.disabled=false;btn.textContent='Conectar';return}
+        lsSet(CK,key);CLOUD.on=true;$('modal').close();
+        if(j.data){cloudMeta(j.etag,j.savedAt);if(d.mode==='merge'&&hasLocalData()){cloudApply(mergeDB(j.data,JSON.parse(JSON.stringify(db))),'Dispositivo conectado. Unimos sus datos con los de la nube');CLOUD.pending=true;cloudPush()}else{cloudApply(j.data,'Dispositivo conectado. Datos cargados desde la nube');cloudState('ok')}}
+        else{cloudMeta(null,null);toast(creating?'Base de datos creada. Todo se guarda en la nube desde ahora':'Dispositivo conectado');CLOUD.pending=true;cloudPush(true)}
+      }catch(e){CLOUD.key=null;f.querySelector('.merr').textContent='Sin conexión. Intenten de nuevo.';btn.disabled=false;btn.textContent=creating?'Crear y guardar':'Conectar'}})();
+      return' ';}});
+}
+async function cloudBackups(){
+  openModal({title:'Respaldos diarios',submit:'',body:`<p class="cl-p">La nube guarda una copia por cada día en que hubo cambios. Si algo se borró por error, pueden volver a un día anterior.</p><div class="cl-list" id="clList"><p class="muted">Cargando…</p></div>`});
+  try{const{status,j}=await capi('?op=backups');const L=$('clList');if(!L)return;
+    if(status!==200||!j.backups.length){L.innerHTML='<p class="muted">Aún no hay respaldos.</p>';return}
+    L.innerHTML=j.backups.map(b=>{const dt=new Date(b.name.replace('.json','')+'T12:00:00');return`<div class="cl-row"><span><b>${esc(cap1(dt.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'})))}</b><small>${(b.size/1024).toFixed(0)} KB</small></span><button type="button" class="btn sm" data-act="cloudRestore" data-v="${esc(b.name)}">Restaurar</button></div>`}).join('');
+  }catch(e){const L=$('clList');if(L)L.innerHTML='<p class="muted">Sin conexión.</p>'}
+}
+async function cloudRestore(name){
+  const{status,j}=await capi('?op=backup&name='+encodeURIComponent(name));if(status!==200){toast(j.error||'No se pudo abrir el respaldo',{tone:'bad'});return}
+  $('modal').close();confirmBox('Restaurar respaldo','Los datos de la boda volverán a como estaban ese día, en todos los dispositivos. Pueden deshacerlo con el botón Deshacer.','Restaurar',()=>{act(()=>{db=migrate(j.data)},'Respaldo restaurado',{undo:true})});
+}
+function cloudOff(){confirmBox('Desconectar este dispositivo','Este dispositivo deja de guardar en la nube. Los datos de la nube no se borran y pueden volver a conectarse con la clave.','Desconectar',()=>{CLOUD.on=false;CLOUD.key=null;lsSet(CK,null);lsSet(CE,null);lsSet(CS,null);lsSet(CD,null);CLOUD.etag=null;CLOUD.configured=true;cloudState('off');toast('Dispositivo desconectado')})}
+const relTime=t=>{if(!t)return'';const s=(Date.now()-new Date(t))/1000;return s<45?'hace un momento':s<3600?`hace ${Math.round(s/60)} min`:s<86400?`hace ${Math.round(s/3600)} h`:new Date(t).toLocaleDateString('es-CO',{day:'numeric',month:'short'})};
+function renderCloud(){
+  const L={off:['Sin conectar','off'],ok:['Guardado en la nube','ok'],sync:['Guardando…','sync'],pending:['Cambios por guardar','sync'],offline:['Sin conexión, se guardará al volver','warn'],err:[CLOUD.msg||'Error al guardar','bad']}[CLOUD.state]||['','off'];
+  const st=cloudAvail()?(CLOUD.on?L[1]:'off'):'off',title=cloudAvail()?(CLOUD.on?L[0]+(CLOUD.state==='ok'&&CLOUD.savedAt?' '+relTime(CLOUD.savedAt):''):'Base de datos sin conectar'):'Archivo local';
+  document.querySelectorAll('.cloudbtn').forEach(b=>{b.className=b.className.replace(/\bcs-\w+/g,'').trim()+' cs-'+st;b.title=title;b.setAttribute('aria-label',title)});
+  const p=$('cloudPanel');if(!p)return;
+  let body;
+  if(!cloudAvail())body=`<p>Este archivo guarda solo en este navegador. La base de datos funciona en la versión publicada.</p><div class="cl-acts"><a class="btn primary" href="https://boda-andrea-leo.vercel.app" target="_blank" rel="noopener">Abrir la versión en línea</a></div>`;
+  else if(!CLOUD.on)body=`<p>${CLOUD.configured?'La base de datos ya está creada. Conecten este dispositivo con la clave de la boda para ver y guardar todo.':'Guarden todo en línea para no perder nada si se borra el navegador, y para verlo desde los dos celulares.'}</p><div class="cl-acts"><button class="btn primary" data-act="cloudOpen">${ic('cloud')}${CLOUD.configured?'Conectar este dispositivo':'Crear la base de datos'}</button></div>`;
+  else body=`<div class="cl-stat cs-${L[1]}"><i></i><b>${esc(L[0])}</b>${CLOUD.state==='ok'&&CLOUD.savedAt?`<span>${relTime(CLOUD.savedAt)}</span>`:''}</div><p>Cada cambio se guarda solo en la nube y aparece en los otros dispositivos conectados. Además se guarda una copia por día.</p><div class="cl-acts"><button class="btn" data-act="cloudSync">${ic('upload')}Guardar ahora</button><button class="btn" data-act="cloudBackups">${ic('clock')}Respaldos diarios</button><button class="btn ghost" data-act="cloudOff">Desconectar este dispositivo</button></div>`;
+  p.innerHTML=`<div class="ph"><span class="t"><span class="ib">${ic('cloud')}</span>Base de datos en la nube</span></div>${body}<p class="cl-note">Las fotos de inspiración se quedan en cada dispositivo.</p>`;
+}
+
 /* ================= Diseñador: dibujo de mesas ================= */
 let planColor='deco',lastTheme='clasica';
 function centerSVG(st,cx,cy,R,layout,W){
@@ -2765,7 +2896,7 @@ const A={
   delCortejo:a=>{const c=byId(db.cortejo,a);if(c)act(()=>{db.cortejo=db.cortejo.filter(x=>x!==c)},`Eliminaste a ${c.name} del cortejo`,{undo:true})},
   gRsvp:a=>{gF.rsvp=a.dataset.v;renderGuestList()},gotoTable:a=>goToTable(+a.dataset.tid),exportCSV:()=>exportGuests(),
   seatTab:a=>{seatTab=a.dataset.v;renderGuestPanel()},seatMode:a=>{seatMode=a.dataset.v;if(seatMode==='list')sel=null;renderSeating();if(seatMode==='plan')requestAnimationFrame(()=>{if(!fitted)fitPlan();else applyScale()})},
-  selTable:a=>goToTable(+a.dataset.tid),addTable:a=>{closeQuick();addTable(a.dataset.shape,a.dataset.cap)},addEl:a=>{closeQuick();addEl(a.dataset.v)},menuTables:a=>menuTables(a),menuEls:a=>menuEls(a),roomModal:()=>roomModal(),review:a=>openReview(a),open3D:()=>open3D(),close3D:()=>close3D(),cam:a=>cam3D(a.dataset.v),spin:a=>{V3.spin=!V3.spin;a.classList.toggle('on',V3.spin)},planColor:a=>{planColor=a.dataset.v;renderSeating()},tod:a=>{db.details.room.tod=a.dataset.v;persist();renderV3Bar();v3Rebuild()},v3dFam:()=>{planColor=planColor==='group'?'deco':'group';renderSeating();renderV3Bar();v3Rebuild()},
+  selTable:a=>goToTable(+a.dataset.tid),addTable:a=>{closeQuick();addTable(a.dataset.shape,a.dataset.cap)},addEl:a=>{closeQuick();addEl(a.dataset.v)},menuTables:a=>menuTables(a),menuEls:a=>menuEls(a),roomModal:()=>roomModal(),review:a=>openReview(a),open3D:()=>open3D(),close3D:()=>close3D(),cam:a=>cam3D(a.dataset.v),spin:a=>{V3.spin=!V3.spin;a.classList.toggle('on',V3.spin)},planColor:a=>{planColor=a.dataset.v;renderSeating()},cloudOpen:()=>cloudOpen(),cloudSync:()=>{CLOUD.pending=true;cloudPush()},cloudBackups:()=>cloudBackups(),cloudRestore:a=>cloudRestore(a.dataset.v),cloudOff:()=>cloudOff(),tod:a=>{db.details.room.tod=a.dataset.v;persist();renderV3Bar();v3Rebuild()},v3dFam:()=>{planColor=planColor==='group'?'deco':'group';renderSeating();renderV3Bar();v3Rebuild()},
   tSet:a=>{const t=selItem();if(t&&sel.kind==='table')act(()=>{t[a.dataset.k]=a.dataset.v})},tTheme:a=>{const t=selItem();if(t)act(()=>applyTheme(t,a.dataset.v),`Decoración ${THEMES[a.dataset.v].label.toLowerCase()} aplicada`)},tGroup:a=>{const t=selItem();if(t)act(()=>{t.group=a.dataset.v})},
   tNumD:a=>{const t=selItem();if(!t)return;const n=clamp((t.num||1)+(+a.dataset.d),1,99);if(db.tables.some(x=>x!==t&&x.num===n&&x.shape!=='head')){const o=db.tables.find(x=>x!==t&&x.num===n&&x.shape!=='head');act(()=>{o.num=t.num;t.num=n},`Intercambiaste los números con ${tNum(o)}`)}else act(()=>{t.num=n})},autoSeat:()=>autoSeat(),arrange:()=>arrange(),printPlan:()=>printPlan(),
   zoomIn:()=>setZoom(scale*1.2),zoomOut:()=>setZoom(scale/1.2),zoomFit:()=>fitPlan(),disarm:()=>{armed=null;renderSeating()},inspClose:()=>{sel=null;renderSeating()},
@@ -2856,6 +2987,7 @@ window.addEventListener('resize',()=>{if(view==='seating'&&seatMode==='plan')app
 window.addEventListener('scroll',()=>{$('appbar').classList.toggle('scrolled',scrollY>8)},{passive:true});
 fillDetails();renderAll();
 switchView(hashView()||'dashboard');
+cloudInit();
 setInterval(()=>{if(view==='dashboard')tickCountdown()},1000);
 if(migrateNote)setTimeout(()=>toast(migrateNote),400);
 persist();
