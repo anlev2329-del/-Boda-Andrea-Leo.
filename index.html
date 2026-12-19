@@ -1447,7 +1447,7 @@ body{min-height:100vh;min-height:100dvh}
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script>const BUILD="20261219143129";
+<script>const BUILD="20261219172324";
 'use strict';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* ================= Constantes ================= */
@@ -2497,8 +2497,8 @@ async function cloudPush(force){
   if(!force&&!hasLocalData()&&CLOUD.etag){CLOUD.pending=false;lsSet(CD,null);return cloudPull(true)}
   CLOUD.busy=true;CLOUD.pending=false;cloudState('sync');
   try{const{status,j}=await capi('',{method:'PUT',body:JSON.stringify({etag:CLOUD.etag,data:db,device:deviceName(),force:!!force,backup:lsGet('al_cloud_bk')!==isoToday()})});
-    if(status===200){if(j.backup)lsSet('al_cloud_bk',isoToday());cloudMeta(j.etag,j.savedAt);if(!CLOUD.pending)lsSet(CD,null);cloudState('ok')}
-    else if(status===409&&j.data){const merged=mergeDB(j.data,JSON.parse(JSON.stringify(db)));cloudMeta(j.etag,j.savedAt);cloudApply(merged,'Unimos sus cambios con los que se hicieron en otro dispositivo');CLOUD.pending=true}
+    if(status===200){CLOUD.conf=0;if(j.backup)lsSet('al_cloud_bk',isoToday());cloudMeta(j.etag,j.savedAt);if(!CLOUD.pending)lsSet(CD,null);cloudState('ok')}
+    else if(status===409&&j.data){const merged=mergeDB(j.data,JSON.parse(JSON.stringify(db)));cloudMeta(j.etag,j.savedAt);CLOUD.conf=(CLOUD.conf||0)+1;const quiet=Date.now()-(CLOUD.lastMergeMsg||0)<60000;if(!quiet)CLOUD.lastMergeMsg=Date.now();cloudApply(merged,quiet?'':'Unimos sus cambios con los que se hicieron en otro dispositivo');if(CLOUD.conf<4)CLOUD.pending=true;else{CLOUD.conf=0;cloudState('err','No se pudo sincronizar. Toquen Guardar ahora.')}}
     else if(status===401)cloudBadKey();
     else cloudState('err',j.error||'No se pudo guardar en la nube');
   }catch(e){CLOUD.pending=true;cloudState('offline')}

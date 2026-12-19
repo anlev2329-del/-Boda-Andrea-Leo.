@@ -38,7 +38,7 @@ export default async function handler(req, res) {
     const op = url.searchParams.get('op');
 
     if (req.method === 'GET' && op === 'status') {
-      const auth = await head(AUTH).catch(() => null);
+      const auth = await readJSON(AUTH).catch(() => null);
       return send(res, 200, { configured: !!auth });
     }
 
@@ -56,45 +56,30 @@ export default async function handler(req, res) {
 
     if (!(await checkKey(req))) { await sleep(700); return send(res, 401, { error: 'Clave incorrecta.' }); }
 
-    if (req.method === 'GET' && op === 'head') {
-      const h = await head(DATA).catch(() => null);
-      return send(res, 200, { etag: h ? h.etag : null, savedAt: h ? h.uploadedAt : null });
-    }
+    const cur = await readJSON(DATA);
+    const rev = cur ? String(cur.json.rev || 1) : null;
+    if (req.method === 'GET' && op === 'head') return send(res, 200, { etag: rev, savedAt: cur ? cur.json.savedAt || cur.uploadedAt : null });
     if (req.method === 'GET' && op === 'backups') {
       const l = await list({ prefix: 'boda/backups/' });
       return send(res, 200, { backups: l.blobs.map(b => ({ name: b.pathname.replace('boda/backups/', ''), size: b.size, at: b.uploadedAt })).sort((a, b) => b.name.localeCompare(a.name)) });
     }
     if (req.method === 'GET' && op === 'backup') {
       const name = (url.searchParams.get('name') || '').replace(/[^0-9a-zA-Z_.-]/g, '');
-      const b = name && await readJSON('boda/backups/' + name);
-      return b ? send(res, 200, { data: b.json.data }) : send(res, 404, { error: 'No existe ese respaldo.' });
+      const bk = name && await readJSON('boda/backups/' + name);
+      return bk ? send(res, 200, { data: bk.json.data }) : send(res, 404, { error: 'No existe ese respaldo.' });
     }
-    if (req.method === 'GET') {
-      const d = await readJSON(DATA);
-      return send(res, 200, d ? { etag: d.etag, savedAt: d.uploadedAt, data: d.json.data } : { etag: null, data: null });
-    }
+    if (req.method === 'GET') return send(res, 200, cur ? { etag: rev, savedAt: cur.json.savedAt || cur.uploadedAt, data: cur.json.data } : { etag: null, data: null });
     if (req.method === 'PUT') {
       const body = await readBody(req);
       if (!body || typeof body.data !== 'object' || !body.data) return send(res, 400, { error: 'Datos inválidos.' });
-      const cur = await head(DATA).catch(() => null);
-      if (cur && !body.force && body.etag !== cur.etag) {
-        const d = await readJSON(DATA);
-        return send(res, 409, { error: 'conflict', etag: d.etag, savedAt: d.uploadedAt, data: d.json.data });
-      }
-      const payload = JSON.stringify({ data: body.data, savedBy: String(body.device || '').slice(0, 40) });
-      const opts = { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' };
-      if (cur && !body.force) opts.ifMatch = cur.etag;
-      let r;
-      try { r = await put(DATA, payload, opts); }
-      catch (e) {
-        if (e && e.name === 'BlobPreconditionFailedError') { const d = await readJSON(DATA); return send(res, 409, { error: 'conflict', etag: d.etag, savedAt: d.uploadedAt, data: d.json.data }); }
-        throw e;
-      }
-      // Copia diaria: si algo se borra por error, se puede recuperar el día anterior.
+      if (cur && !body.force && String(body.etag) !== rev) return send(res, 409, { error: 'conflict', etag: rev, savedAt: cur.json.savedAt, data: cur.json.data });
+      const next = String((cur ? +rev : 0) + 1), savedAt = new Date().toISOString();
+      const payload = JSON.stringify({ rev: +next, savedAt, data: body.data, savedBy: String(body.device || '').slice(0, 40) });
+      await put(DATA, payload, { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
       const day = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
       let backup = false;
       if (body.backup) backup = await put(`boda/backups/${day}.json`, payload, { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' }).then(() => true).catch(() => false);
-      return send(res, 200, { etag: r.etag, savedAt: new Date().toISOString(), backup });
+      return send(res, 200, { etag: next, savedAt, backup });
     }
     return send(res, 405, { error: 'Método no permitido.' });
   } catch (e) {
