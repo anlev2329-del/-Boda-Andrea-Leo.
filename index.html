@@ -1174,6 +1174,26 @@ html.standalone .appbar,html.standalone .tabbar{-webkit-user-select:none;user-se
 .ph .t{min-width:0}
 .ph{flex-wrap:wrap;row-gap:4px}
 .side>*{flex-shrink:0}.side nav,.side .nav{flex-shrink:1;min-height:0;overflow:auto}
+
+/* ===== Teléfono: nada se monta ===== */
+.plane.zs .tlab span,.plane.zs .tlab i{display:none}
+.plane.zs .tlab{padding:2px 7px;gap:4px}
+@media (max-width:960px){
+  body:not([data-view=dashboard]) .ab-count{display:none}
+  .appbar .ab-t{min-width:0;flex:1}
+  .subtabs{width:100%;max-width:100%;flex-wrap:nowrap}
+  .subtabs button{padding:8px 11px;font-size:13.5px;flex:1 0 auto;justify-content:center}
+  .hero{padding-bottom:16px}
+  .hphoto{width:50%;bottom:auto;height:64%;background-position:72% 45%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 40%),linear-gradient(180deg,#000 55%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 40%),linear-gradient(180deg,#000 55%,transparent 100%);mask-composite:intersect}
+  .hphoto::after{background:radial-gradient(80% 40% at 0% 25%,#0b1a2dcc 0%,#0b1a2d00 100%)}
+  .hero .names{font-size:clamp(32px,10.4vw,41px)}
+  .hero .when{font-size:clamp(28px,8.8vw,36px)}
+  .hero .doodle{display:none}
+  .htext{max-width:100%}
+  .hchips,.hero-actions{position:relative;z-index:1}
+}
+@media (max-width:440px){.subtabs button{padding:8px 9px;font-size:13px;gap:6px}.subtabs button .ic{display:none}}
+@media (max-width:380px){.ab-count{display:none!important}}
 </style>
 </head>
 <body>
@@ -1687,7 +1707,7 @@ function renderNav(){
 }
 function openMore(){$('moreSheet').classList.add('open');$('scrim').classList.add('on')}
 function closeMore(){$('moreSheet').classList.remove('open');$('scrim').classList.remove('on')}
-function switchView(v){
+function switchView(v){document.body.dataset.view=v;
   if(!VIEWS.includes(v))v='dashboard';view=v;closeQuick();closeMore();
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id===v));
   renderNav();renderSidebar();
@@ -2827,7 +2847,7 @@ function vendorDrag(id){const v=db.vendors.find(x=>x.id===id);return{label:esc(v
 const vp=$('viewport'),plane=$('plane');
 function planPt(e){const r=plane.getBoundingClientRect();return{x:(e.clientX-r.left)/scale,y:(e.clientY-r.top)/scale}}
 function minZoom(){return Math.max(.3,vp.clientWidth/PLAN_W,vp.clientHeight/PLAN_H)}
-function applyScale(){scale=clamp(scale,minZoom(),2);$('sizer').style.width=PLAN_W*scale+'px';$('sizer').style.height=PLAN_H*scale+'px';plane.style.transform=`scale(${scale})`;$('zoomVal').textContent=Math.round(scale*100)+'%'}
+function applyScale(){scale=clamp(scale,minZoom(),2);$('sizer').style.width=PLAN_W*scale+'px';$('sizer').style.height=PLAN_H*scale+'px';plane.style.transform=`scale(${scale})`;plane.classList.toggle('zs',scale<.62);$('zoomVal').textContent=Math.round(scale*100)+'%'}
 function setZoom(z,cx,cy){const W=vp.clientWidth,H=vp.clientHeight;if(cx==null){cx=W/2;cy=H/2}const px=(vp.scrollLeft+cx)/scale,py=(vp.scrollTop+cy)/scale;scale=z;applyScale();vp.scrollLeft=px*scale-cx;vp.scrollTop=py*scale-cy}
 function fitPlan(){const W=vp.clientWidth,H=vp.clientHeight;if(!W||!H)return;const b=bounds()||[PLAN_W/2-420,PLAN_H/2-280,PLAN_W/2+420,PLAN_H/2+280];const bw=b[2]-b[0]+80,bh=b[3]-b[1]+80;scale=Math.min(W/bw,H/bh,1.1);applyScale();vp.scrollLeft=(b[0]+b[2])/2*scale-W/2;vp.scrollTop=(b[1]+b[3])/2*scale-H/2;fitted=true}
 function centerOn(x,y){vp.scrollLeft=x*scale-vp.clientWidth/2;vp.scrollTop=y*scale-vp.clientHeight/2}
