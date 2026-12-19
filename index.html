@@ -1265,6 +1265,34 @@ body{min-height:100vh;min-height:100dvh}
 .galn{font-style:normal;font-size:11.5px;color:var(--ok);font-weight:600;padding:0 2px;margin-top:-4px}
 .galplus{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:50%;background:var(--paper);color:var(--noche);display:grid;place-items:center;font-weight:700;font-size:17px;box-shadow:0 2px 6px rgba(18,38,63,.18)}
 .galnone{grid-column:1/-1;color:var(--muted);text-align:center;padding:30px 0}
+/* Música */
+.mustabs{margin-bottom:16px;display:inline-flex}
+.musadd{display:grid;grid-template-columns:auto 1fr 170px 180px auto;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:var(--sh1)}
+.musspot svg{width:30px;height:30px;display:block}
+.mushelp{color:var(--muted);font-size:12.5px;margin:8px 4px 18px}
+.musmoments{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.musmoments.two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.musm{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px;align-content:start}
+.musm header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.musm h3{margin:0;font:600 20px/1.2 var(--serif,Georgia);color:var(--noche)}
+.musm header p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.muscount{font-size:12px;color:var(--champ2);background:var(--champsoft);border-radius:999px;padding:3px 10px;white-space:nowrap;font-weight:650}
+.musitem{display:grid;gap:8px}
+.mushead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mushead b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.musbtns{display:flex;gap:4px}
+.musbtns .icon-btn svg,.muslist .icon-btn svg{width:18px;height:18px}
+.musframe{width:100%;border:0;border-radius:14px;background:#282828}
+.musempty{border:1.5px dashed var(--line2);background:var(--wash);color:var(--ink2);border-radius:14px;padding:22px 12px;font:inherit;font-weight:600;cursor:pointer}
+.musempty:hover{border-color:var(--champ3);color:var(--noche)}
+.muslink{color:var(--sea);font-weight:650}
+.musong{display:flex;gap:8px}
+.muslist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.muslist li{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--wash)}
+.muslist li span{flex:1;min-width:0}
+.musnone{color:var(--muted);justify-content:center;background:none!important}
+.musshare{margin-top:16px;display:flex;justify-content:center}
+@media(max-width:760px){.musadd{grid-template-columns:auto 1fr;}.musadd input[name=url]{grid-column:2}.musadd select,.musadd input[name=title]{grid-column:1/-1}.musadd .btn{grid-column:1/-1}.musmoments{grid-template-columns:1fr}.mustabs{display:flex}.mustabs button{flex:1}}
 </style>
 </head>
 <body>
@@ -1289,7 +1317,7 @@ body{min-height:100vh;min-height:100dvh}
     <section class="view active" id="dashboard"><div id="dashBody"></div></section>
 
     <section class="view" id="calendar">
-      <div class="subtabs"><button class="on" data-act="nav" data-view="calendar"><i data-ic="calendar"></i>Agenda</button><button data-act="nav" data-view="timeline"><i data-ic="clock"></i>Cronograma del día</button></div>
+      <div class="subtabs"><button class="on" data-act="nav" data-view="calendar"><i data-ic="calendar"></i>Agenda</button><button data-act="nav" data-view="timeline"><i data-ic="clock"></i>Cronograma del día</button><button data-act="nav" data-view="music"><i data-ic="music"></i>Música</button></div>
       <div class="vhead"><div><h2>Agenda</h2><p>Pendientes con fecha, pagos, citas, visitas a lugares y cierres de etapa en un solo lugar.</p></div><div class="actions"><button class="btn primary" data-act="addEvent"><i data-ic="plus"></i>Nueva cita</button></div></div>
       <div class="cal-wrap">
         <div class="panel"><div class="cal-head" id="calHead"></div><div class="cal" id="calGrid"></div>
@@ -1426,8 +1454,14 @@ body{min-height:100vh;min-height:100dvh}
       <div class="kanban" id="kanban"></div>
     </section>
 
+    <section class="view" id="music">
+      <div class="subtabs"><button data-act="nav" data-view="calendar"><i data-ic="calendar"></i>Agenda</button><button data-act="nav" data-view="timeline"><i data-ic="clock"></i>Cronograma del día</button><button data-act="nav" data-view="music" class="on"><i data-ic="music"></i>Música</button></div>
+      <div class="vhead"><div><h2>Música de la boda</h2><p>Guarden sus listas de Spotify para cada momento y escúchenlas aquí. Al final, copien todo y envíenselo al DJ.</p></div></div>
+      <div id="musicBody"></div>
+    </section>
+
     <section class="view" id="timeline">
-      <div class="subtabs"><button data-act="nav" data-view="calendar"><i data-ic="calendar"></i>Agenda</button><button class="on" data-act="nav" data-view="timeline"><i data-ic="clock"></i>Cronograma del día</button></div>
+      <div class="subtabs"><button data-act="nav" data-view="calendar"><i data-ic="calendar"></i>Agenda</button><button class="on" data-act="nav" data-view="timeline"><i data-ic="clock"></i>Cronograma del día</button><button data-act="nav" data-view="music"><i data-ic="music"></i>Música</button></div>
       <div class="vhead"><div><h2>Cronograma del día</h2><p>Cada momento con hora, duración y responsable. Lo que pase después de medianoche aparece al final.</p></div><div class="actions" id="tlActions"></div></div>
       <form id="tlForm" class="tl-add" autocomplete="off">
         <input name="time" type="time" aria-label="Hora" required>
@@ -1500,7 +1534,7 @@ body{min-height:100vh;min-height:100dvh}
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script>const BUILD="20261219180926";
+<script>const BUILD="20261219181403";
 'use strict';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* ================= Constantes ================= */
@@ -1545,7 +1579,7 @@ const defaults=[['Planeación','Definir fecha de la boda','p12'],['Planeación',
 const DEF_PHASE=new Map(defaults.map(d=>[d[1],d[2]]));
 const CAT_PHASE={};defaults.forEach(d=>{if(!CAT_PHASE[d[0]])CAT_PHASE[d[0]]=d[2]});
 const TL_TEMPLATE=[['15:30',30,'Llegada de invitados'],['16:00',60,'Ceremonia'],['17:00',45,'Fotos con familia y padrinos'],['17:45',75,'Cóctel de bienvenida'],['19:00',15,'Entrada de los novios'],['19:15',15,'Primer baile'],['19:30',60,'Cena'],['20:30',20,'Brindis y palabras'],['20:50',10,'Partida de torta'],['21:00',150,'Fiesta'],['23:30',30,'Hora loca'],['01:00',0,'Cierre del evento']];
-const NAV=[['dashboard','home','Dashboard'],['guests','users','Invitados'],['seating','tables','Diseñador de mesas'],['budget','wallet','Presupuesto y pagos'],['checklist','checks','Checklist'],['vendors','briefcase','Proveedores'],['calendar','calendar','Agenda y cronograma'],['inspo','image','Inspiración y galería'],['details','settings','Configuración']];
+const NAV=[['dashboard','home','Dashboard'],['guests','users','Invitados'],['seating','tables','Diseñador de mesas'],['budget','wallet','Presupuesto y pagos'],['checklist','checks','Checklist'],['vendors','briefcase','Proveedores'],['calendar','calendar','Agenda y cronograma'],['music','music','Música y DJ'],['inspo','image','Inspiración y galería'],['details','settings','Configuración']];
 const NAV_OF={venues:'vendors',timeline:'calendar'};
 const navOf=v=>NAV_OF[v]||v;
 const hashView=()=>(location.hash||'').replace(/^#\/?/,'');
@@ -1611,12 +1645,12 @@ function dateTag(d){if(!d)return'';const n=daysUntil(d);if(n<0)return`<span clas
 
 /* ================= Datos ================= */
 let migrateNote='';
-function fresh(){return{version:5,tasks:defaults.map((x,i)=>({id:i+1,cat:x[0],name:x[1],phase:x[2],done:false,owner:'',due:''})),guests:[],tables:[],elements:[],budgets:[],vendors:[],timeline:[],venues:[],events:[],cortejo:[],inspo:[],alloc:{},details:{}}}
+function fresh(){return{version:5,tasks:defaults.map((x,i)=>({id:i+1,cat:x[0],name:x[1],phase:x[2],done:false,owner:'',due:''})),guests:[],tables:[],elements:[],budgets:[],vendors:[],timeline:[],venues:[],events:[],cortejo:[],inspo:[],music:[],alloc:{},details:{}}}
 function migrate(x){
   const d=fresh();
   if(!x||typeof x!=='object')x=fresh();
   const o=Object.assign({},d,x);
-  ['tasks','guests','tables','elements','budgets','vendors','timeline','venues','events','cortejo','inspo'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=k==='tasks'?d.tasks:[]});
+  ['tasks','guests','tables','elements','budgets','vendors','timeline','venues','events','cortejo','inspo','music'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=k==='tasks'?d.tasks:[]});
   o.details=o.details&&typeof o.details==='object'?o.details:{};
   o.alloc=o.alloc&&typeof o.alloc==='object'?o.alloc:{};
   if(!Array.isArray(o.details.palette)||!o.details.palette.length)o.details.palette=DEFAULT_PALETTE.map(p=>({...p}));
@@ -1782,7 +1816,7 @@ function switchView(v){document.body.dataset.view=v;if(v==='seating'&&typeof mov
   if(!VIEWS.includes(v))v='dashboard';view=v;closeQuick();closeMore();
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id===v));
   renderNav();renderSidebar();
-  $('abTitle').textContent=({seating:'Mesas',budget:'Presupuesto',calendar:'Agenda',timeline:'Cronograma',inspo:'Inspiración',details:'Configuración'})[v]||VIEW_TITLE[v]||'';
+  $('abTitle').textContent=({seating:'Mesas',budget:'Presupuesto',calendar:'Agenda',timeline:'Cronograma',inspo:'Inspiración',music:'Música',details:'Configuración'})[v]||VIEW_TITLE[v]||'';
   if(location.hash!=='#/'+v)history.replaceState(null,'','#/'+v);
   if(v==='seating'&&seatMode==='plan')requestAnimationFrame(()=>{if(!fitted)fitPlan();else applyScale()});
   if(v==='inspo')hydrateImgs($('mason'));
@@ -2104,7 +2138,7 @@ function fillDetails(){document.querySelectorAll('[data-det]').forEach(i=>{i.val
 let detTimer=0;
 function onDetail(i){db.details[i.dataset.det]=i.value;clearTimeout(detTimer);$('savedMsg').textContent='Guardando…';detTimer=setTimeout(()=>{persist();renderSidebar();renderDashboard();renderBudget();renderChecklist();renderVenues();$('savedMsg').textContent='Guardado'},450)}
 
-function renderAll(){renderSidebar();renderDashboard();renderCalendar();renderChecklist();renderGuests();renderSeating();renderBudget();renderVenues();renderVendors();renderTimeline();renderInspo()}
+function renderAll(){renderSidebar();renderDashboard();renderCalendar();renderChecklist();renderGuests();renderSeating();renderBudget();renderVenues();renderVendors();renderTimeline();renderInspo();renderMusic()}
 
 /* ================= Monograma y personas ================= */
 const AMP_D='M306 -12Q247 -12 200.5 12Q154 36 123 77.5Q92 119 80.5 171Q69 223 80 278Q92 333 126.5 375Q161 417 206.5 441Q252 465 296 465Q321 465 343 457Q365 449 382 429L335 386Q318 418 292.5 428.5Q267 439 246 439Q219 439 194.5 421.5Q170 404 152.5 375Q135 346 126 310Q114 248 128 195.5Q142 143 173.5 104Q205 65 248 43.5Q291 22 338 22Q403 22 453 54Q503 86 533.5 149.5Q564 213 568 309L584 303Q576 197 538.5 127Q501 57 441 22.5Q381 -12 306 -12ZM115 196 106 205Q142 235 186 269Q230 303 275 339Q320 375 357.5 412Q395 449 418 485.5Q441 522 441 557Q441 576 436 586.5Q431 597 424 603.5Q417 610 412 616Q407 622 407 633Q407 646 414.5 653.5Q422 661 434 661Q454 661 468 642.5Q482 624 482 591Q482 549 456.5 506Q431 463 389.5 421Q348 379 299 339Q250 299 201.5 263Q153 227 115 196ZM394 234Q384 234 377 240.5Q370 247 370 264Q370 290 385.5 312Q401 334 426 347.5Q451 361 478 361Q504 361 532 349.5Q560 338 588 323Q616 308 642.5 296.5Q669 285 691 285Q705 285 712.5 290.5Q720 296 720 303Q720 313 715.5 320.5Q711 328 706 336Q701 344 701 354Q701 365 707 370Q713 375 724 375Q734 375 740.5 369.5Q747 364 747 346Q747 322 734.5 300Q722 278 701 264Q680 250 654 250Q629 250 601 262Q573 274 543.5 290Q514 306 486 318Q458 330 433 330Q418 330 410 323.5Q402 317 402 309Q402 299 405.5 290.5Q409 282 412.5 273.5Q416 265 416 256Q416 249 411.5 241.5Q407 234 394 234Z';
@@ -2750,6 +2784,34 @@ function openGallery(){closeQuick&&closeQuick();let g=document.getElementById('g
 function closeGallery(){const g=document.getElementById('gal');if(!g)return;g.classList.remove('open');setTimeout(()=>g.remove(),220)}
 function galAdd(k){closeGallery();addEl(k)}
 
+/* Música: listas de Spotify por momento + canciones */
+const MOMENTS=[['ceremonia','Ceremonia','Entrada, votos y salida'],['coctel','Cóctel','Mientras llegan y brindan'],['cena','Cena','Música suave de fondo'],['primer','Primer baile','La canción de ustedes'],['fiesta','Fiesta','Para que el DJ prenda la pista'],['cierre','Cierre','Última canción y despedida']];
+const MUS={tab:'listas'};
+function spParse(u){u=String(u||'').trim();let m=u.match(/spotify:(playlist|album|track|artist|episode|show):([A-Za-z0-9]+)/);if(m)return{type:m[1],id:m[2]};
+  m=u.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(?:embed\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]+)/);if(m)return{type:m[1],id:m[2]};return null}
+const SP_T={playlist:'Lista',album:'Álbum',track:'Canción',artist:'Artista',episode:'Episodio',show:'Podcast'};
+const SPOT_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1DB954"/><path d="M6.6 9.3c3.6-1.1 7.9-.8 11 1M7.2 12.4c3-.9 6.4-.6 9 .9M7.8 15.3c2.4-.7 5-.5 7 .7" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+function musList(){return(db.music||[]).filter(x=>x.kind==='list')}
+function musSongs(k){return(db.music||[]).filter(x=>x.kind===k)}
+function renderMusic(){const root=document.getElementById('musicBody');if(!root)return;const L=musList();
+  const tabs=`<div class="mustabs seg" role="tablist">${[['listas','Listas de Spotify'],['canciones','Canciones para el DJ']].map(([k,l])=>`<button type="button" class="${MUS.tab===k?'on':''}" data-act="musTab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if(MUS.tab==='listas'){
+    root.innerHTML=tabs+`<form id="musForm" class="musadd" autocomplete="off"><span class="musspot">${SPOT_SVG}</span><input name="url" placeholder="Peguen el link de una lista, álbum o canción de Spotify" aria-label="Link de Spotify" required><select name="moment" aria-label="Momento">${MOMENTS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><input name="title" placeholder="Nombre (opcional)" aria-label="Nombre"><button class="btn primary" type="submit">Guardar</button></form>
+    <p class="mushelp">En Spotify: abran la lista, toquen <b>⋯</b> → <b>Compartir</b> → <b>Copiar enlace</b>, y péguenlo aquí.</p>
+    <div class="musmoments">${MOMENTS.map(([k,l,dsc])=>{const it=L.filter(x=>x.moment===k);return`<section class="musm"><header><div><h3>${l}</h3><p>${dsc}</p></div><span class="muscount">${it.length?it.length+(it.length>1?' listas':' lista'):'Sin música'}</span></header>${it.length?it.map(x=>{const p=spParse(x.url);const h=p&&(p.type==='track'||p.type==='episode')?152:352;return`<article class="musitem"><div class="mushead"><b>${esc(x.title||(p?SP_T[p.type]:'Enlace'))}</b><div class="musbtns"><a class="icon-btn" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="Abrir en Spotify">${SPOT_SVG}</a><button type="button" class="icon-btn" data-act="musDel" data-id="${x.id}" aria-label="Quitar">${ic('trash')}</button></div></div>${p?`<iframe class="musframe" src="https://open.spotify.com/embed/${p.type}/${p.id}?utm_source=generator&theme=0" height="${h}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="${esc(x.title||'Spotify')}"></iframe>`:`<a class="muslink" href="${esc(x.url)}" target="_blank" rel="noopener">Abrir enlace</a>`}</article>`}).join(''):`<button type="button" class="musempty" data-act="musFor" data-v="${k}">+ Agregar música para ${l.toLowerCase()}</button>`}</section>`}).join('')}</div>`;
+    const f=document.getElementById('musForm');f.addEventListener('submit',ev=>{ev.preventDefault();const fd=new FormData(f),url=String(fd.get('url')).trim();
+      if(!spParse(url)&&!/^https?:\/\//.test(url)){toast('Ese link no parece de Spotify. Cópienlo desde Compartir → Copiar enlace.');return}
+      act(()=>{db.music=db.music||[];db.music.push({id:uid(),kind:'list',url,moment:fd.get('moment'),title:String(fd.get('title')||'').trim()})},'Música guardada');});
+    if(MUS.focus){f.moment.value=MUS.focus;f.url.focus();MUS.focus=null}
+  }else{
+    const col=(k,t,dsc,ph)=>{const it=musSongs(k);return`<section class="musm"><header><div><h3>${t}</h3><p>${dsc}</p></div><span class="muscount">${it.length}</span></header><form class="musong" data-k="${k}" autocomplete="off"><input name="t" placeholder="${ph}" aria-label="${t}" required><button class="btn" type="submit">Agregar</button></form><ul class="muslist">${it.map(x=>`<li><span>${esc(x.title)}</span><a class="icon-btn" href="https://open.spotify.com/search/${encodeURIComponent(x.title)}" target="_blank" rel="noopener" aria-label="Buscar en Spotify">${SPOT_SVG}</a><button type="button" class="icon-btn" data-act="musDel" data-id="${x.id}" aria-label="Quitar">${ic('x')}</button></li>`).join('')||'<li class="musnone">Todavía no hay canciones.</li>'}</ul></section>`};
+    root.innerHTML=tabs+`<div class="musmoments two">${col('must','No pueden faltar','El DJ las pone sí o sí','Canción y artista')}${col('no','Mejor no ponerlas','Canciones que no quieren escuchar','Canción y artista')}</div><div class="musshare"><button type="button" class="btn" data-act="musCopy">${ic('copy')} Copiar lista para el DJ</button></div>`;
+    root.querySelectorAll('.musong').forEach(f=>f.addEventListener('submit',ev=>{ev.preventDefault();const t=f.t.value.trim();if(!t)return;act(()=>{db.music=db.music||[];db.music.push({id:uid(),kind:f.dataset.k,title:t})},'Canción agregada')}))
+  }}
+function musCopy(){const L=musList(),line=[];line.push('Música de la boda de Andrea & Leo','');MOMENTS.forEach(([k,l])=>{const it=L.filter(x=>x.moment===k);if(it.length){line.push(l+':');it.forEach(x=>line.push('- '+(x.title?x.title+': ':'')+x.url));line.push('')}});
+  const m=musSongs('must'),n=musSongs('no');if(m.length){line.push('No pueden faltar:');m.forEach(x=>line.push('- '+x.title));line.push('')}if(n.length){line.push('Mejor no ponerlas:');n.forEach(x=>line.push('- '+x.title))}
+  const t=line.join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Lista copiada. Péguenla en WhatsApp para el DJ.')).catch(()=>{openModal({title:'Lista para el DJ',submit:'Listo',body:`<textarea rows="12" readonly>${esc(t)}</textarea>`,onSubmit:()=>true})})}
+
 /* ================= Diseñador: dibujo de mesas ================= */
 let planColor='deco',lastTheme='clasica';
 function centerSVG(st,cx,cy,R,layout,W){
@@ -3160,7 +3222,7 @@ const A={
   delCortejo:a=>{const c=byId(db.cortejo,a);if(c)act(()=>{db.cortejo=db.cortejo.filter(x=>x!==c)},`Eliminaste a ${c.name} del cortejo`,{undo:true})},
   gRsvp:a=>{gF.rsvp=a.dataset.v;renderGuestList()},gotoTable:a=>goToTable(+a.dataset.tid),exportCSV:()=>exportGuests(),
   seatTab:a=>{seatTab=a.dataset.v;renderGuestPanel()},seatMode:a=>{seatMode=a.dataset.v;if(seatMode==='list')sel=null;renderSeating();if(seatMode==='plan')requestAnimationFrame(()=>{if(!fitted)fitPlan();else applyScale()})},
-  selTable:a=>goToTable(+a.dataset.tid),addTable:a=>{closeQuick();addTable(a.dataset.shape,a.dataset.cap)},addEl:a=>{closeQuick();addEl(a.dataset.v)},menuTables:a=>menuTables(a),menuEls:a=>menuEls(a),galClose:()=>closeGallery(),galSec:a=>{GAL.sec=a.dataset.v;galRender()},galAdd:a=>galAdd(a.dataset.v),roomModal:()=>roomModal(),review:a=>openReview(a),open3D:()=>open3D(),close3D:()=>close3D(),cam:a=>cam3D(a.dataset.v),spin:a=>{V3.spin=!V3.spin;a.classList.toggle('on',V3.spin)},planColor:a=>{planColor=a.dataset.v;renderSeating()},nudge:a=>{const[x,y,r]=a.dataset.v.split(',').map(Number);nudge(x,y,r||0)},venuePhoto:()=>venuePhotoModal(),venuePhotoView:()=>venuePhotoView(),venuePhotoDel:()=>venuePhotoDel(),install:()=>pwaInstall(),installHide:()=>{lsSet('al_pwa_hide','1');renderInstall()},cloudOpen:()=>cloudOpen(),cloudSync:()=>{CLOUD.pending=true;cloudPush()},cloudBackups:()=>cloudBackups(),cloudRestore:a=>cloudRestore(a.dataset.v),cloudOff:()=>cloudOff(),tod:a=>{db.details.room.tod=a.dataset.v;persist();renderV3Bar();v3Rebuild()},v3dFam:()=>{planColor=planColor==='group'?'deco':'group';renderSeating();renderV3Bar();v3Rebuild()},
+  selTable:a=>goToTable(+a.dataset.tid),addTable:a=>{closeQuick();addTable(a.dataset.shape,a.dataset.cap)},addEl:a=>{closeQuick();addEl(a.dataset.v)},menuTables:a=>menuTables(a),menuEls:a=>menuEls(a),galClose:()=>closeGallery(),musTab:a=>{MUS.tab=a.dataset.v;renderMusic()},musDel:a=>act(()=>{db.music=db.music.filter(x=>x.id!=a.dataset.id)},'Quitado'),musFor:a=>{MUS.focus=a.dataset.v;renderMusic()},musCopy:()=>musCopy(),galSec:a=>{GAL.sec=a.dataset.v;galRender()},galAdd:a=>galAdd(a.dataset.v),roomModal:()=>roomModal(),review:a=>openReview(a),open3D:()=>open3D(),close3D:()=>close3D(),cam:a=>cam3D(a.dataset.v),spin:a=>{V3.spin=!V3.spin;a.classList.toggle('on',V3.spin)},planColor:a=>{planColor=a.dataset.v;renderSeating()},nudge:a=>{const[x,y,r]=a.dataset.v.split(',').map(Number);nudge(x,y,r||0)},venuePhoto:()=>venuePhotoModal(),venuePhotoView:()=>venuePhotoView(),venuePhotoDel:()=>venuePhotoDel(),install:()=>pwaInstall(),installHide:()=>{lsSet('al_pwa_hide','1');renderInstall()},cloudOpen:()=>cloudOpen(),cloudSync:()=>{CLOUD.pending=true;cloudPush()},cloudBackups:()=>cloudBackups(),cloudRestore:a=>cloudRestore(a.dataset.v),cloudOff:()=>cloudOff(),tod:a=>{db.details.room.tod=a.dataset.v;persist();renderV3Bar();v3Rebuild()},v3dFam:()=>{planColor=planColor==='group'?'deco':'group';renderSeating();renderV3Bar();v3Rebuild()},
   tSet:a=>{const t=selItem();if(t&&sel.kind==='table')act(()=>{t[a.dataset.k]=a.dataset.v})},tTheme:a=>{const t=selItem();if(t)act(()=>applyTheme(t,a.dataset.v),`Decoración ${THEMES[a.dataset.v].label.toLowerCase()} aplicada`)},tGroup:a=>{const t=selItem();if(t)act(()=>{t.group=a.dataset.v})},
   tNumD:a=>{const t=selItem();if(!t)return;const n=clamp((t.num||1)+(+a.dataset.d),1,99);if(db.tables.some(x=>x!==t&&x.num===n&&x.shape!=='head')){const o=db.tables.find(x=>x!==t&&x.num===n&&x.shape!=='head');act(()=>{o.num=t.num;t.num=n},`Intercambiaste los números con ${tNum(o)}`)}else act(()=>{t.num=n})},autoSeat:()=>autoSeat(),arrange:()=>arrange(),printPlan:()=>printPlan(),
   zoomIn:()=>setZoom(scale*1.2),zoomOut:()=>setZoom(scale/1.2),zoomFit:()=>fitPlan(),disarm:()=>{armed=null;renderSeating()},inspClose:()=>{sel=null;renderSeating()},
