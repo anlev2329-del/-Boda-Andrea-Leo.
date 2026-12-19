@@ -1447,7 +1447,7 @@ body{min-height:100vh;min-height:100dvh}
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script>const BUILD="20261219172324";
+<script>const BUILD="20261219172708";
 'use strict';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* ================= Constantes ================= */
@@ -2497,7 +2497,7 @@ async function cloudPush(force){
   if(!force&&!hasLocalData()&&CLOUD.etag){CLOUD.pending=false;lsSet(CD,null);return cloudPull(true)}
   CLOUD.busy=true;CLOUD.pending=false;cloudState('sync');
   try{const{status,j}=await capi('',{method:'PUT',body:JSON.stringify({etag:CLOUD.etag,data:db,device:deviceName(),force:!!force,backup:lsGet('al_cloud_bk')!==isoToday()})});
-    if(status===200){CLOUD.conf=0;if(j.backup)lsSet('al_cloud_bk',isoToday());cloudMeta(j.etag,j.savedAt);if(!CLOUD.pending)lsSet(CD,null);cloudState('ok')}
+    if(status===200){CLOUD.conf=0;CLOUD.bad=0;if(j.backup)lsSet('al_cloud_bk',isoToday());cloudMeta(j.etag,j.savedAt);if(!CLOUD.pending)lsSet(CD,null);cloudState('ok')}
     else if(status===409&&j.data){const merged=mergeDB(j.data,JSON.parse(JSON.stringify(db)));cloudMeta(j.etag,j.savedAt);CLOUD.conf=(CLOUD.conf||0)+1;const quiet=Date.now()-(CLOUD.lastMergeMsg||0)<60000;if(!quiet)CLOUD.lastMergeMsg=Date.now();cloudApply(merged,quiet?'':'Unimos sus cambios con los que se hicieron en otro dispositivo');if(CLOUD.conf<4)CLOUD.pending=true;else{CLOUD.conf=0;cloudState('err','No se pudo sincronizar. Toquen Guardar ahora.')}}
     else if(status===401)cloudBadKey();
     else cloudState('err',j.error||'No se pudo guardar en la nube');
@@ -2508,13 +2508,13 @@ async function cloudPull(full){
   if(!CLOUD.on||CLOUD.busy||CLOUD.pending)return;
   try{const h=full?{status:200,j:{etag:'?'}}:await capi('?op=head');if(h.status===401)return cloudBadKey();if(h.status!==200)return cloudState('err',h.j.error);
     if(!h.j.etag){CLOUD.pending=true;return cloudPush()}
-    if(!full&&h.j.etag===CLOUD.etag){if(CLOUD.state!=='ok')cloudState('ok');return}
+    CLOUD.bad=0;if(!full&&h.j.etag===CLOUD.etag){if(CLOUD.state!=='ok')cloudState('ok');return}
     const{status,j}=await capi('');if(status===401)return cloudBadKey();if(status!==200)return;if(!j.data){CLOUD.pending=true;return cloudPush()}
     if(CLOUD.pending||CLOUD.busy)return;
     cloudMeta(j.etag,j.savedAt);const same=JSON.stringify(migrate(JSON.parse(JSON.stringify(j.data))))===JSON.stringify(db);if(!same)cloudApply(j.data,full?'':'Datos actualizados desde la nube');cloudState('ok');
   }catch(e){cloudState('offline')}
 }
-function cloudBadKey(){CLOUD.on=false;CLOUD.key=null;lsSet(CK,null);cloudState('off');toast('La clave de la boda cambió o no es válida. Conecten este dispositivo de nuevo.',{tone:'bad'})}
+function cloudBadKey(){CLOUD.bad=(CLOUD.bad||0)+1;if(CLOUD.bad<3){cloudState('offline');setTimeout(()=>{CLOUD.pending?cloudPush():cloudPull()},4000);return}CLOUD.bad=0;CLOUD.on=false;CLOUD.key=null;lsSet(CK,null);cloudState('off');toast('La clave de la boda cambió o no es válida. Conecten este dispositivo de nuevo.',{tone:'bad'})}
 async function cloudInit(){
   if(!cloudAvail()){renderCloud();return}
   CLOUD.key=lsGet(CK);CLOUD.etag=lsGet(CE);CLOUD.savedAt=lsGet(CS);CLOUD.on=!!CLOUD.key;
@@ -2534,7 +2534,7 @@ function cloudOpen(){
   const creating=CLOUD.configured===false;
   openModal({title:creating?'Crear la base de datos':'Conectar este dispositivo',submit:creating?'Crear y guardar':'Conectar',
     body:`<p class="cl-p">${creating?'Elijan una clave que solo conozcan ustedes dos. Con ella se conecta cada celular o computador y nadie más puede ver ni cambiar sus datos.':'Escriban la clave de la boda que crearon. Sus datos se cargan y desde ahí todo se guarda solo.'}</p>
-      <div class="fgrid">${fld('Clave de la boda',`<input name="key" type="password" autocomplete="${creating?'new-password':'current-password'}" minlength="8" required placeholder="Mínimo 8 caracteres">`,'full')}${creating?fld('Repitan la clave',`<input name="key2" type="password" autocomplete="new-password" required>`,'full'):''}
+      <div class="fgrid">${fld('Clave de la boda',`<input name="key" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="${creating?'new-password':'current-password'}" minlength="8" required placeholder="Mínimo 8 caracteres">`,'full')}${creating?fld('Repitan la clave',`<input name="key2" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" required>`,'full'):''}
       ${!creating&&hasLocalData()?`<div class="fld full">Este dispositivo ya tiene datos<div class="cl-choice"><label><input type="radio" name="mode" value="merge" checked><span><b>Unir con los de la nube</b><small>No se pierde nada de ninguno de los dos lados.</small></span></label><label><input type="radio" name="mode" value="cloud"><span><b>Usar solo los de la nube</b><small>Lo de este dispositivo se reemplaza.</small></span></label></div></div>`:''}</div>
       <p class="cl-note">Guarden la clave en un lugar seguro. Si la olvidan, se puede cambiar desde Vercel sin perder los datos.</p>`,
     onSubmit(d,f){const key=(d.key||'').trim();if(key.length<8)return'La clave debe tener al menos 8 caracteres.';if(creating&&key!==(d.key2||'').trim())return'Las dos claves no coinciden.';

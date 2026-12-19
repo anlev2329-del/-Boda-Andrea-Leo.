@@ -23,12 +23,17 @@ async function readBody(req) {
   for await (const c of req) { raw += c; if (raw.length > MAX) throw new Error('too-large'); }
   return raw ? JSON.parse(raw) : {};
 }
+let AUTH_MEM = null;
 async function checkKey(req) {
   const key = req.headers['x-boda-key'];
   if (!key) return false;
-  const auth = await readJSON(AUTH);
-  if (!auth) return false;
-  const a = Buffer.from(hashKey(key, auth.json.salt), 'hex'), b = Buffer.from(auth.json.hash, 'hex');
+  let auth = AUTH_MEM;
+  if (!auth) {
+    for (let i = 0; i < 3 && !auth; i++) { auth = (await readJSON(AUTH).catch(() => null))?.json || null; if (!auth) await sleep(400); }
+    if (!auth) return 'unavailable';
+    AUTH_MEM = auth;
+  }
+  const a = Buffer.from(hashKey(String(key).trim(), auth.salt), 'hex'), b = Buffer.from(auth.hash, 'hex');
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
@@ -54,7 +59,9 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true });
     }
 
-    if (!(await checkKey(req))) { await sleep(700); return send(res, 401, { error: 'Clave incorrecta.' }); }
+    const ok = await checkKey(req);
+    if (ok === 'unavailable') return send(res, 503, { error: 'La nube no respondió. Se reintentará.' });
+    if (!ok) { await sleep(700); return send(res, 401, { error: 'Clave incorrecta.' }); }
 
     const cur = await readJSON(DATA);
     const rev = cur ? String(cur.json.rev || 1) : null;
