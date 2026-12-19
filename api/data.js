@@ -92,9 +92,9 @@ export default async function handler(req, res) {
       }
       // Copia diaria: si algo se borra por error, se puede recuperar el día anterior.
       const day = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
-      await put(`boda/backups/${day}.json`, payload, { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' }).catch(() => {});
-      const h = await head(DATA).catch(() => null);
-      return send(res, 200, { etag: h ? h.etag : r.etag, savedAt: h ? h.uploadedAt : new Date().toISOString() });
+      let backup = false;
+      if (body.backup) backup = await put(`boda/backups/${day}.json`, payload, { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' }).then(() => true).catch(() => false);
+      return send(res, 200, { etag: r.etag, savedAt: new Date().toISOString(), backup });
     }
     return send(res, 405, { error: 'Método no permitido.' });
   } catch (e) {

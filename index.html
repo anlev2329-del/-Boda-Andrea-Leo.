@@ -2403,13 +2403,13 @@ function mergeDB(server,local){
   return out;
 }
 function cloudApply(data,msg){CLOUD.applying=true;try{db=migrate(data);if(sel&&!selItem())sel=null;persist();renderAll();fillDetails()}finally{CLOUD.applying=false}if(msg)toast(msg)}
-function cloudDirty(){if(!CLOUD.on||CLOUD.applying)return;CLOUD.pending=true;lsSet(CD,'1');cloudState('pending');clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(()=>cloudPush(),1200)}
+function cloudDirty(){if(!CLOUD.on||CLOUD.applying||!CLOUD.ready)return;CLOUD.pending=true;lsSet(CD,'1');cloudState('pending');clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(()=>cloudPush(),3000)}
 async function cloudPush(force){
   if(!CLOUD.on)return;if(CLOUD.busy){CLOUD.pending=true;return}
   if(!force&&!hasLocalData()&&CLOUD.etag){CLOUD.pending=false;lsSet(CD,null);return cloudPull(true)}
   CLOUD.busy=true;CLOUD.pending=false;cloudState('sync');
-  try{const{status,j}=await capi('',{method:'PUT',body:JSON.stringify({etag:CLOUD.etag,data:db,device:deviceName(),force:!!force})});
-    if(status===200){cloudMeta(j.etag,j.savedAt);if(!CLOUD.pending)lsSet(CD,null);cloudState('ok')}
+  try{const{status,j}=await capi('',{method:'PUT',body:JSON.stringify({etag:CLOUD.etag,data:db,device:deviceName(),force:!!force,backup:lsGet('al_cloud_bk')!==isoToday()})});
+    if(status===200){if(j.backup)lsSet('al_cloud_bk',isoToday());cloudMeta(j.etag,j.savedAt);if(!CLOUD.pending)lsSet(CD,null);cloudState('ok')}
     else if(status===409&&j.data){const merged=mergeDB(j.data,JSON.parse(JSON.stringify(db)));cloudMeta(j.etag,j.savedAt);cloudApply(merged,'Unimos sus cambios con los que se hicieron en otro dispositivo');CLOUD.pending=true}
     else if(status===401)cloudBadKey();
     else cloudState('err',j.error||'No se pudo guardar en la nube');
@@ -2431,10 +2431,11 @@ async function cloudInit(){
   if(!cloudAvail()){renderCloud();return}
   CLOUD.key=lsGet(CK);CLOUD.etag=lsGet(CE);CLOUD.savedAt=lsGet(CS);CLOUD.on=!!CLOUD.key;
   addEventListener('focus',()=>cloudPull());document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPull()});
-  setInterval(()=>{if(!document.hidden)cloudPull();renderCloud()},30000);
+  setInterval(()=>{if(!document.hidden)cloudPull();renderCloud()},120000);
   addEventListener('online',()=>{if(CLOUD.on)CLOUD.pending?cloudPush():cloudPull()});
   if(!HAD_LOCAL){lsSet(CD,null);lsSet(CE,null);CLOUD.etag=null}
-  if(CLOUD.on){cloudState('sync');if(lsGet(CD)){CLOUD.pending=true;cloudPush()}else{CLOUD.pending=false;await cloudPull(true)}return}
+  if(CLOUD.on){cloudState('sync');if(lsGet(CD)){CLOUD.ready=true;CLOUD.pending=true;cloudPush()}else{CLOUD.pending=false;await cloudPull(true);CLOUD.ready=true}return}
+  CLOUD.ready=true;
   try{const{j}=await capi('?op=status');CLOUD.configured=!!j.configured}catch(e){CLOUD.configured=null}
   renderCloud();
   if(CLOUD.configured&&!sessionStorage.getItem('al_cloud_hint')){sessionStorage.setItem('al_cloud_hint','1');setTimeout(()=>toast('Sus datos están en la nube. Toquen la nube de arriba para conectar este dispositivo.'),1200)}
@@ -2455,7 +2456,7 @@ function cloudOpen(){
         CLOUD.key=key;const{status,j}=await capi('');
         if(status===401){CLOUD.key=null;f.querySelector('.merr').textContent='Esa no es la clave de la boda.';btn.disabled=false;btn.textContent='Conectar';return}
         if(status!==200){CLOUD.key=null;f.querySelector('.merr').textContent=j.error||'No se pudo conectar.';btn.disabled=false;btn.textContent='Conectar';return}
-        lsSet(CK,key);CLOUD.on=true;$('modal').close();
+        lsSet(CK,key);CLOUD.on=true;CLOUD.ready=true;$('modal').close();
         if(j.data){cloudMeta(j.etag,j.savedAt);if(d.mode==='merge'&&hasLocalData()){cloudApply(mergeDB(j.data,JSON.parse(JSON.stringify(db))),'Dispositivo conectado. Unimos sus datos con los de la nube');CLOUD.pending=true;cloudPush()}else{cloudApply(j.data,'Dispositivo conectado. Datos cargados desde la nube');cloudState('ok')}}
         else{cloudMeta(null,null);toast(creating?'Base de datos creada. Todo se guarda en la nube desde ahora':'Dispositivo conectado');CLOUD.pending=true;cloudPush(true)}
       }catch(e){CLOUD.key=null;f.querySelector('.merr').textContent='Sin conexión. Intenten de nuevo.';btn.disabled=false;btn.textContent=creating?'Crear y guardar':'Conectar'}})();
