@@ -56,7 +56,6 @@ img{max-width:100%}
 .brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 10px}
 .mono{font:400 50px/1 var(--script);color:#fff;white-space:nowrap;letter-spacing:0;padding-top:4px}
 .amp{display:inline-block;height:.86em;width:auto;vertical-align:-.16em;fill:url(#ampGold);margin:0 .05em 0 .02em;overflow:visible}
-.hero .names .amp{height:.8em;margin:0 .12em 0 .1em;vertical-align:-.14em}
 .brand-txt{display:grid;line-height:1.3;min-width:0}
 .brand-txt strong{font-weight:700;font-size:13px;color:#ecd6ad;letter-spacing:.4px}
 .brand-txt span{font-size:12px;color:#94a9bf}
@@ -180,21 +179,6 @@ button.tag{cursor:pointer}
 .bar.champ>i{background:var(--champ)}
 
 /* ================= Portada ================= */
-.hero{position:relative;overflow:hidden;border-radius:24px;background:var(--deep);background-image:radial-gradient(90% 120% at 100% 0%,#24466d 0%,transparent 55%),radial-gradient(60% 80% at 0% 100%,#1b385899 0%,transparent 60%);color:#fff;padding:32px 36px 30px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:end;margin-bottom:16px;min-height:260px;isolation:isolate;box-shadow:var(--sh2)}
-.hero::after{content:"";position:absolute;inset:10px;border:1px solid #d9bc8638;border-radius:16px;pointer-events:none;z-index:-1}
-.hero-art{position:absolute;right:0;bottom:0;width:min(580px,62%);height:auto;color:#d9bc86;opacity:.34;pointer-events:none;z-index:-1}
-.greet{font-size:13px;font-weight:600;color:#a9bdd1;margin:0 0 2px;letter-spacing:.2px}
-.hero .names{font:400 46px/1.15 var(--script);color:var(--champ3);margin:0}
-.hero .when{font:500 clamp(28px,3.3vw,44px)/1.08 var(--serif);margin:4px 0 0;color:#fff;max-width:20ch;letter-spacing:-.2px}
-.hchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
-.hchip{display:inline-flex;align-items:center;gap:7px;background:#ffffff10;border:1px solid #ffffff22;border-radius:20px;padding:6px 12px;font-size:12.5px;color:#e5edf5;backdrop-filter:blur(6px)}
-.hchip .ic{width:14px;height:14px;color:var(--champ3)}
-.hero-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
-.cdown{display:flex;gap:8px}
-.cdown div{background:#0b1a2dcc;border:1px solid #ffffff1f;border-radius:16px;padding:14px 10px 10px;min-width:80px;text-align:center;box-shadow:inset 0 1px 0 #ffffff14;backdrop-filter:blur(6px)}
-.cdown b{display:block;font:500 42px/1 var(--serif);color:#fff;font-variant-numeric:lining-nums tabular-nums}
-.cdown span{font-size:11.5px;color:#a9bdd1;font-weight:600}
-.cdown-cap{text-align:right;font-size:12.5px;color:#a9bdd1;margin-top:10px}
 
 /* ================= KPI ================= */
 .kpi{display:flex;align-items:center;gap:16px;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s var(--ease)}
@@ -881,12 +865,6 @@ dialog#search{width:min(640px,calc(100vw - 24px));top:10vh;margin-top:0;max-heig
   .dgrid{gap:12px;margin-bottom:12px}
   .s4,.s5,.s6,.s7,.s8{grid-column:span 12}
   .panel{padding:16px;border-radius:16px}
-  .hero{grid-template-columns:minmax(0,1fr);padding:24px 20px 20px;border-radius:22px;min-height:0}
-  .hero .names{font-size:38px}
-  .hero-art{width:95%;opacity:.22}
-  .cdown div{min-width:0;flex:1;padding:12px 4px 8px}
-  .cdown b{font-size:32px}
-  .cdown-cap{text-align:left}
   .route{display:flex;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 -2px;scroll-snap-type:x mandatory}
   .route::-webkit-scrollbar{display:none}
   .route .phase{min-width:152px;scroll-snap-align:start}
@@ -962,7 +940,6 @@ dialog#search{width:min(640px,calc(100vw - 24px));top:10vh;margin-top:0;max-heig
   .kpi{gap:10px;padding:14px;flex-direction:column;align-items:flex-start}
   .ring,.ring svg{width:54px;height:54px}
   .kpi .v{font-size:20px}
-  .hero .when{font-size:30px}
   .vfacts .tag{white-space:normal}
 }
 
@@ -1069,6 +1046,60 @@ dialog#search{width:min(640px,calc(100vw - 24px));top:10vh;margin-top:0;max-heig
 }
 @media (prefers-reduced-motion:reduce){.room .sea .foam,.pel.x .flame{animation:none}}
 .ab-count:empty{display:none}
+
+/* ===== Banner de inicio ===== */
+.hero{position:relative;overflow:hidden;border-radius:26px;background:#0c1d33;background-image:radial-gradient(70% 90% at 0% 100%,#132c4d 0%,transparent 70%),radial-gradient(55% 70% at 38% 0%,#1d3a3366 0%,transparent 70%),linear-gradient(100deg,#0b1a2d 0%,#10233d 55%,#0d1e33 100%);color:#fff;padding:34px 40px 32px;margin-bottom:16px;min-height:380px;isolation:isolate;box-shadow:0 18px 44px #0b1a2d38;display:flex;align-items:center}
+.hphoto{position:absolute;top:0;right:0;bottom:0;width:min(56%,720px);background:url("img/hero.webp") 62% 50%/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34%);mask-image:linear-gradient(90deg,transparent 0,#000 34%);z-index:-2}
+.hphoto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0b1a2d00 55%,#0b1a2d66 100%)}
+.hbokeh{position:absolute;inset:0;z-index:-1;pointer-events:none;filter:blur(2.5px);opacity:.85;background:radial-gradient(circle at 6% 12%,#ffd59a66 0 9px,transparent 10px),radial-gradient(circle at 15% 4%,#ffd59a55 0 13px,transparent 14px),radial-gradient(circle at 24% 9%,#ffe2b04d 0 7px,transparent 8px),radial-gradient(circle at 33% 3%,#ffd59a40 0 11px,transparent 12px),radial-gradient(circle at 42% 14%,#ffd59a33 0 6px,transparent 7px),radial-gradient(circle at 3% 34%,#ffd59a2e 0 12px,transparent 13px),radial-gradient(circle at 48% 6%,#ffe2b040 0 9px,transparent 10px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 30%,transparent 60%);mask-image:linear-gradient(180deg,#000 0,#000 30%,transparent 60%)}
+.htext{position:relative;max-width:min(620px,60%);text-shadow:0 2px 14px #0b1a2d99}
+.greet{font-size:17px;font-weight:500;color:#f3f0ea;margin:0;letter-spacing:.1px}
+.horn{display:flex;align-items:center;gap:12px;width:min(330px,100%);margin:12px 0 2px}
+.horn i{flex:1;height:1px;background:linear-gradient(90deg,#d9bc8600,#d9bc86cc)}.horn i:last-child{background:linear-gradient(90deg,#d9bc86cc,#d9bc8600)}
+.horn .hearts{width:34px;height:22px;flex:none}
+.hero .names{font:400 clamp(48px,5.6vw,78px)/1.12 var(--script);color:#fff;margin:4px 0 0;white-space:nowrap;position:relative;display:inline-block;padding-right:.5em}
+.hero .names .amp{height:.82em;margin:0 .14em 0 .12em;vertical-align:-.12em}
+.hero .doodle{position:absolute;right:-.1em;top:-.12em;width:.5em;height:.46em;color:#fff;transform:rotate(12deg);opacity:.95}
+.hero .when{font:700 clamp(40px,4.4vw,64px)/1.02 var(--serif);margin:2px 0 0;color:#fff;letter-spacing:-.6px}
+.hero .swoosh{display:block;width:min(400px,78%);height:16px;margin:10px 0 0 18px;filter:drop-shadow(0 1px 2px #0006)}
+.hchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.hchip{display:inline-flex;align-items:center;gap:8px;background:#0b1a2d8c;border:1px solid #ffffff38;border-radius:22px;padding:6px 14px 6px 10px;font-size:13.5px;font-weight:550;color:#f1f4f8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-shadow:none}
+.hchip .ic{width:15px;height:15px;color:var(--champ3)}
+.hchip .ck{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#f3dca9,#c9a15f);display:grid;place-items:center;flex:none}
+.hchip .ck .ic{width:13px;height:13px;color:#12263f;stroke-width:3}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.hbtn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 14px 0 18px;border-radius:24px;border:1.5px solid #ffffff4d;background:#0f2442d9;color:#fff;font:650 15px var(--sans);cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .15s var(--ease),background .15s,border-color .15s;text-shadow:none;box-shadow:0 6px 16px #0b1a2d40}
+.hbtn .ic{width:18px;height:18px}
+.hbtn .chev{width:16px;height:16px;opacity:.8;margin-left:2px}
+.hbtn:hover{background:#17345cf0;border-color:#ffffff80;transform:translateY(-1px)}
+.hbtn:active{transform:translateY(0) scale(.98)}
+.hbtn:focus-visible{outline:2px solid var(--champ3);outline-offset:2px}
+.hbtn.gold{background:linear-gradient(180deg,#f8e9c8,#ecd3a2);border-color:#f8e9c8;color:#12263f}
+.hbtn.gold:hover{background:linear-gradient(180deg,#fbefd6,#f0d9ac)}
+.hcd{position:absolute;top:20px;right:22px;text-align:right}
+.cdown{display:flex;gap:6px}
+.cdown div{background:#0b1a2d8f;border:1px solid #ffffff2e;border-radius:14px;padding:9px 6px 7px;min-width:58px;text-align:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.cdown b{display:block;font:500 26px/1 var(--serif);color:#fff;font-variant-numeric:lining-nums tabular-nums}
+.cdown span{font-size:10.5px;color:#d7e1ec;font-weight:600}
+.cdown-cap{font-size:11.5px;color:#e7edf3;margin-top:6px;text-shadow:0 1px 6px #000a}
+@media (max-width:960px){
+  .hero{padding:22px 18px 18px;border-radius:22px;min-height:0;display:block}
+  .hphoto{width:58%;background-position:78% 70%;filter:brightness(.86);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 58%);mask-image:linear-gradient(90deg,transparent 0,#000 58%)}
+  .hphoto::after{background:radial-gradient(90% 34% at 0% 22%,#0b1a2de6 0%,#0b1a2d00 100%),linear-gradient(180deg,#0b1a2d33 0%,#0b1a2d00 30%,#0b1a2d00 55%,#0b1a2dd9 100%)}
+  .htext{max-width:100%}
+  .greet{font-size:14.5px}
+  .horn{display:none}
+  .hero .names{font-size:41px;margin-top:6px}
+  .htext{text-shadow:0 2px 10px #0b1a2d,0 0 24px #0b1a2dcc}
+  .hero .when{font-size:36px}
+  .hero .swoosh{width:62%;height:12px;margin:8px 0 0 8px}
+  .hchips{margin-top:14px}.hchip.hx,.hchip .hx{display:none}
+  .hchip{font-size:13px}
+  .hero-actions{gap:8px;margin-top:14px}
+  .hbtn{height:42px;padding:0 11px 0 14px;font-size:14px;gap:8px}
+  .hcd{display:none}
+}
+@media (max-width:380px){.hero .names{font-size:39px}.hero .when{font-size:32px}.hbtn{font-size:13.5px}}
 </style>
 </head>
 <body>
@@ -1350,6 +1381,7 @@ const TL_TEMPLATE=[['15:30',30,'Llegada de invitados'],['16:00',60,'Ceremonia'],
 const NAV=[['dashboard','home','Dashboard'],['guests','users','Invitados'],['seating','tables','Diseñador de mesas'],['budget','wallet','Presupuesto y pagos'],['checklist','checks','Checklist'],['vendors','briefcase','Proveedores'],['calendar','calendar','Agenda y cronograma'],['inspo','image','Inspiración y galería'],['details','settings','Configuración']];
 const NAV_OF={venues:'vendors',timeline:'calendar'};
 const navOf=v=>NAV_OF[v]||v;
+const hashView=()=>(location.hash||'').replace(/^#\/?/,'');
 const VIEWS=[...NAV.map(n=>n[0]),'venues','timeline'];
 const VIEW_TITLE={dashboard:'Dashboard',guests:'Invitados',seating:'Diseñador de mesas',budget:'Presupuesto y pagos',checklist:'Checklist',vendors:'Proveedores',venues:'Lugares',calendar:'Agenda',timeline:'Cronograma del día',inspo:'Inspiración y galería',details:'Configuración'};
 
@@ -1583,7 +1615,7 @@ function switchView(v){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id===v));
   renderNav();renderSidebar();
   $('abTitle').textContent=({seating:'Mesas',budget:'Presupuesto',calendar:'Agenda',timeline:'Cronograma',inspo:'Inspiración',details:'Configuración'})[v]||VIEW_TITLE[v]||'';
-  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+  if(location.hash!=='#/'+v)history.replaceState(null,'','#/'+v);
   if(v==='seating'&&seatMode==='plan')requestAnimationFrame(()=>{if(!fitted)fitPlan();else applyScale()});
   if(v==='inspo')hydrateImgs($('mason'));
   window.scrollTo({top:0,behavior:'instant'});
@@ -1655,6 +1687,9 @@ function alertsList(){
 function alertBtn([tone,n,txt,target]){const[a,v]=target.split(':');return`<button type="button" class="alert ${tone}" data-act="${a}" ${v?`data-view="${v}"`:''}><b>${n}</b><span class="tx">${esc(txt)}</span>${ic('chevR')}</button>`}
 
 /* ================= Resumen ================= */
+const HEARTS_SVG=`<svg class="hearts" viewBox="0 0 40 26" fill="none" stroke="url(#ampGold)" stroke-width="1.6" stroke-linejoin="round"><path d="M14 23s-8.5-5.2-11-10.6A5.8 5.8 0 0114 7.2 5.8 5.8 0 0125 12.4C22.6 17.8 14 23 14 23z"/><path d="M26 23s-8.5-5.2-11-10.6A5.8 5.8 0 0126 7.2a5.8 5.8 0 0111 5.2C34.6 17.8 26 23 26 23z"/></svg>`;
+const DOODLE_SVG=`<svg class="doodle" viewBox="0 0 48 44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 41C14 34 4 26 3.5 15.5 3.2 8.6 8 4 13.6 4.6c4.6.5 7.4 4.4 8.6 9 1.6-5.6 5.6-10.6 11.6-11.4 6.6-.9 11.6 4.4 10.6 11.4-1.4 10-11.4 18.6-20 25.8"/></svg>`;
+const SWOOSH_SVG=`<svg class="swoosh" viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden="true"><path d="M2 19C110 3 270-1 398 12 272 5 112 9 2 19z" fill="url(#ampGold)"/></svg>`;
 function greeting(){const h=new Date().getHours();return(h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches')+'. Así va su boda.'}
 const factsHTML=rows=>`<div class="facts">${rows.filter(Boolean).map(([k,v])=>`<div class="fact"><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
 function budgetFacts(S){const hc=headcount(),T=isoToday(),np=db.budgets.filter(b=>b.value-b.paid>0&&b.date&&b.date>=T).sort((a,b)=>a.date.localeCompare(b.date))[0],od=db.budgets.filter(b=>b.value-b.paid>0&&b.date&&b.date<T);
@@ -1668,9 +1703,15 @@ function renderDashboard(){
   const pct=S.tasks?Math.round(S.done/S.tasks*100):0;
   const chips=[d.ceremonyPlace||d.ceremony?`<span class="hchip">${ic('rings')}${esc(d.ceremonyPlace||'Ceremonia')}${d.ceremony?`, ${fmtTime(d.ceremony)}`:''}</span>`:'',d.receptionPlace?`<span class="hchip">${ic('building')}${esc(d.receptionPlace)}${d.reception?`, ${fmtTime(d.reception)}`:''}</span>`:'',`<span class="hchip">${ic('users')}${S.pConf} confirmados${d.expected?` de ${+d.expected} estimados`:''}</span>`,cp&&cp!=='after'?`<span class="hchip">${ic('flag')}Etapa: ${PHASE_LABEL[cp].toLowerCase()}</span>`:''].join('');
   const cd=cdParts(),c=countdownParts();
-  const hero=`<section class="hero">${HERO_ART}<div><p class="greet">${greeting()}</p><p class="names">Andrea${amp()}Leo</p><h2 class="when">${d.date?esc(cap1(fmtLong(d.date))):'Nuestra boda'}</h2><div class="hchips">${chips}</div>
-    <div class="hero-actions">${d.date?'':`<button class="btn champ" data-act="nav" data-view="details">${ic('calendar')}Definir la fecha</button>`}<button class="btn onDark" data-act="addGuest">${ic('user')}Invitado</button><button class="btn onDark" data-act="addBudget">${ic('wallet')}Gasto</button><button class="btn onDark" data-act="addEvent">${ic('calendar')}Cita</button><button class="btn onDark" data-act="quickUpload">${ic('image')}Inspiración</button></div></div>
-    <div>${cd?`<div class="cdown" aria-label="Cuenta regresiva"><div><b id="cdD">${cd.D}</b><span>días</span></div><div><b id="cdH">${pad(cd.H)}</b><span>horas</span></div><div><b id="cdM">${pad(cd.M)}</b><span>min</span></div><div><b id="cdS">${pad(cd.S)}</b><span>seg</span></div></div><div class="cdown-cap">para ${d.ceremony?'la ceremonia':'el gran día'}</div>`:c?`<div class="cdown"><div><b>${c.big}</b><span>${c.txt}</span></div></div>`:''}</div></section>`;
+  const dchip=d.date?`<span class="hchip">${ic('calendar')}${esc(cap1(fmtLong(d.date)))}</span>`:'';
+  const chips2=dchip+`<span class="hchip ok"><i class="ck">${ic('check')}</i><span>${S.pConf} confirmados${d.expected?`<span class="hx"> de ${+d.expected} estimados</span>`:''}</span></span>`+[d.ceremonyPlace||d.ceremony?`<span class="hchip hx">${ic('rings')}${esc(d.ceremonyPlace||'Ceremonia')}${d.ceremony?`, ${fmtTime(d.ceremony)}`:''}</span>`:'',d.receptionPlace?`<span class="hchip hx">${ic('building')}${esc(d.receptionPlace)}${d.reception?`, ${fmtTime(d.reception)}`:''}</span>`:''].join('');
+  const hb=(cls,act,icon,label,extra='')=>`<button type="button" class="hbtn${cls}" data-act="${act}" ${extra}>${ic(icon)}<span>${label}</span>${ic('chevR','chev')}</button>`;
+  const hero=`<section class="hero"><div class="hphoto" aria-hidden="true"></div><div class="hbokeh" aria-hidden="true"></div>
+    <div class="htext"><p class="greet">${greeting()}</p><div class="horn" aria-hidden="true"><i></i>${HEARTS_SVG}<i></i></div>
+    <p class="names">Andrea${amp()}Leo${DOODLE_SVG}</p><h2 class="when">Nuestra boda</h2>${SWOOSH_SVG}
+    <div class="hchips">${chips2}</div>
+    <div class="hero-actions">${d.date?'':hb(' gold','nav','calendar','Definir la fecha','data-view="details"')}${hb('','addGuest','user','Invitado')}${hb('','addBudget','wallet','Gasto')}${hb('','addEvent','calendar','Cita')}${hb('','quickUpload','image','Inspiración')}</div></div>
+    ${cd?`<div class="hcd" aria-label="Cuenta regresiva"><div class="cdown"><div><b id="cdD">${cd.D}</b><span>días</span></div><div><b id="cdH">${pad(cd.H)}</b><span>horas</span></div><div><b id="cdM">${pad(cd.M)}</b><span>min</span></div><div><b id="cdS">${pad(cd.S)}</b><span>seg</span></div></div><div class="cdown-cap">para ${d.ceremony?'la ceremonia':'el gran día'}</div></div>`:c?`<div class="hcd"><div class="cdown"><div><b>${c.big}</b><span>${c.txt}</span></div></div></div>`:''}</section>`;
   const budPct=S.target?S.total/S.target*100:(S.total?S.paid/S.total*100:0),invited=S.pAll-S.pNo;
   const kpi=(view,ring,k,v,s)=>`<div class="panel kpi s3" role="button" tabindex="0" data-act="nav" data-view="${view}"><div class="ring">${ring}</div><div style="min-width:0"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div></div>`;
   const kpis=kpi('checklist',ringSVG(pct,'var(--ok)')+`<span class="rt">${pct}%</span>`,'Checklist',`${S.done} de ${S.tasks}`,S.late?`<span style="color:var(--bad);font-weight:600">${S.late} atrasados</span>`:'Al día con las etapas')
@@ -2810,11 +2851,11 @@ function exportGuests(){const rows=[['Nombre','Grupo','Confirmacion','Invitacion
 
 /* ================= Inicio ================= */
 document.querySelectorAll('i[data-ic]').forEach(i=>{i.outerHTML=ic(i.dataset.ic)});
-view=VIEWS.includes((location.hash||'').slice(1))?(location.hash||'').slice(1):'dashboard';renderNav();
+view=VIEWS.includes(hashView())?hashView():'dashboard';renderNav();
 window.addEventListener('resize',()=>{if(view==='seating'&&seatMode==='plan')applyScale()});
 window.addEventListener('scroll',()=>{$('appbar').classList.toggle('scrolled',scrollY>8)},{passive:true});
 fillDetails();renderAll();
-switchView((location.hash||'#dashboard').slice(1));
+switchView(hashView()||'dashboard');
 setInterval(()=>{if(view==='dashboard')tickCountdown()},1000);
 if(migrateNote)setTimeout(()=>toast(migrateNote),400);
 persist();
