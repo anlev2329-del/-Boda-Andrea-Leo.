@@ -126,6 +126,25 @@ export default async function handler(req, res) {
     if (ok === 'unavailable') return send(res, 503, { error: 'La nube no respondió. Se reintentará.' });
     if (!ok) { await sleep(700); return send(res, 401, { error: 'Clave incorrecta.' }); }
 
+    // Espacio privado de cada persona (solo con su clave personal)
+    const me = PEOPLE[req.headers['x-boda-user']] ? String(req.headers['x-boda-user']) : null;
+    if (op === 'mine' || op === 'shared') {
+      if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar su espacio.' });
+      const path = u => `boda/private/${u}.json`;
+      if (req.method === 'GET' && op === 'mine') { const r = await readJSON(path(me)).catch(() => null); return send(res, 200, r ? r.json : { items: [], share: false, rev: 0 }); }
+      if (req.method === 'PUT' && op === 'mine') {
+        const b = await readBody(req);
+        const doc = { items: Array.isArray(b.items) ? b.items.slice(0, 300) : [], share: !!b.share, rev: (+b.rev || 0) + 1, savedAt: new Date().toISOString() };
+        await put(path(me), JSON.stringify(doc), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+        return send(res, 200, { ok: true, rev: doc.rev });
+      }
+      if (req.method === 'GET' && op === 'shared') {
+        const out = [];
+        if (me === 'planner') for (const u of ['andrea', 'leo']) { const r = await readJSON(path(u)).catch(() => null); if (r && r.json.share) out.push({ owner: u, name: PEOPLE[u], items: r.json.items || [] }); }
+        return send(res, 200, { spaces: out });
+      }
+    }
+
     if (req.method === 'GET' && op === 'requests') {
       const out = []; let cursor;
       do { const r = await list({ prefix: 'boda/requests/', cursor, limit: 1000 }); cursor = r.cursor; for (const bl of r.blobs) { const j = await readJSON(bl.pathname).catch(() => null); if (j) out.push(j.json); } } while (cursor);
