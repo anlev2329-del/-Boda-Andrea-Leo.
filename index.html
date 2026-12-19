@@ -1233,6 +1233,38 @@ body{min-height:100vh;min-height:100dvh}
 .venuethumb img{width:42px;height:42px;object-fit:cover;border-radius:10px}
 .vp-prev{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin:0 0 12px}
 .vp-prev.big{max-height:70vh;object-fit:contain;background:#0b1a2d}
+/* Galería visual */
+.gal{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center}
+.galbk{position:absolute;inset:0;background:rgba(11,26,45,.42);opacity:0;transition:opacity .2s}
+.gal.open .galbk{opacity:1}
+.galsheet{position:relative;width:min(920px,100%);max-height:min(86dvh,760px);background:var(--paper);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(11,26,45,.25);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .24s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom)}
+.gal.open .galsheet{transform:none}
+@media(min-width:760px){.gal{align-items:center}.galsheet{border-radius:22px;transform:translateY(24px) scale(.98);opacity:0;transition:transform .2s,opacity .2s}.gal.open .galsheet{opacity:1}}
+.galgrab{width:40px;height:4px;border-radius:4px;background:var(--line2);margin:8px auto 0}
+@media(min-width:760px){.galgrab{display:none}}
+.galhd{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:14px 20px 6px}
+.galhd h3{margin:0;font:600 24px/1.15 var(--serif,Georgia);color:var(--noche)}
+.galhd p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.galtools{padding:8px 20px 12px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.galtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.galtabs::-webkit-scrollbar{display:none}
+.galtabs button{flex:0 0 auto;border:1px solid var(--line2);background:var(--paper);color:var(--ink2);border-radius:999px;padding:7px 14px;font-weight:650;font-size:13px;cursor:pointer}
+.galtabs button.on{background:var(--noche);border-color:var(--noche);color:#fff}
+.galgrid{overflow-y:auto;padding:14px 20px 22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;overscroll-behavior:contain}
+@media(max-width:420px){.galgrid{grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px 20px}}
+.galcard{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:16px;padding:8px 8px 10px;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .1s;font:inherit;color:var(--ink)}
+.galcard:hover{border-color:var(--champ3);box-shadow:0 6px 18px rgba(18,38,63,.1)}
+.galcard:active{transform:scale(.98)}
+.galcard:focus-visible{outline:2px solid var(--champ);outline-offset:2px}
+.galart{height:104px;border-radius:11px;display:flex;align-items:center;justify-content:center;padding:10px;overflow:hidden;background:#f3ead9}
+.s-fl .galart{background:#f8eaec}.s-st .galart{background:#f4efe6}.s-out .galart{background:#e5eedd}
+.galart svg{width:100%;height:100%;max-height:84px;overflow:visible}
+.galic{width:52px;height:52px;border-radius:50%;background:var(--paper);display:grid;place-items:center;color:var(--champ2);box-shadow:var(--sh1)}
+.galic svg{width:24px;height:24px}
+.galcard b{font-size:13.5px;line-height:1.25;font-weight:650;padding:0 2px}
+.galn{font-style:normal;font-size:11.5px;color:var(--ok);font-weight:600;padding:0 2px;margin-top:-4px}
+.galplus{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:50%;background:var(--paper);color:var(--noche);display:grid;place-items:center;font-weight:700;font-size:17px;box-shadow:0 2px 6px rgba(18,38,63,.18)}
+.galnone{grid-column:1/-1;color:var(--muted);text-align:center;padding:30px 0}
 </style>
 </head>
 <body>
@@ -1468,7 +1500,7 @@ body{min-height:100vh;min-height:100dvh}
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script>const BUILD="20261219180102";
+<script>const BUILD="20261219180926";
 'use strict';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* ================= Constantes ================= */
@@ -2205,7 +2237,7 @@ function tableHTML(t,opt={}){
   const pos=opt.preview?`left:${opt.x}px;top:${opt.y}px`:`left:${t.x}px;top:${t.y}px`;
   return`<div class="ptable${isSel?' sel':''}${used===t.capacity?' full':''}${opt.preview?' preview':''}" data-tid="${t.id}" style="${pos};width:${g.w}px;height:${g.h}px;transform:translate(-50%,-50%) rotate(${t.rot}deg)"><div class="tbody ${t.shape}">${tableSVG(t,g,st,grp)}<span class="tnum${t.shape==='head'?' head':''}" style="--ac:${ac};transform:translate(-50%,-50%) rotate(${-t.rot}deg)">${t.shape==='head'?monoHTML():pad2(t.num)}</span></div>${chairs}</div>`;
 }
-function menuEls(a){const E=Object.entries(ELEMENTS),it=([k,v])=>[v.icon,v.label,'addEl',`data-v="${k}"`];openMenu(a,'Ambientes',[['-','Recepción'],...E.filter(([,v])=>!v.out&&!v.st&&!v.fl).map(it),['-','Flores y arreglos'],...E.filter(([,v])=>v.fl).map(it),['-','Stands y experiencias'],...E.filter(([,v])=>v.st).map(it),['-','Exteriores y naturaleza'],...E.filter(([,v])=>v.out).map(it)],'cols2')}
+function menuEls(a){openGallery()}
 function roomModal(){
   const r=db.details.room,hasOut=db.elements.some(e=>ELEMENTS[e.kind]&&ELEMENTS[e.kind].out);
   const vcard=(k,v)=>`<label class="venue vn-${k}"><input type="radio" name="type" value="${k}" ${r.type===k?'checked':''}><span class="vart"></span><b>${v.label}</b><small>${v.desc}</small></label>`;
@@ -2695,6 +2727,29 @@ function venueInit(){const cv=$('inspector')&&$('inspector').parentElement;if(cv
   new MutationObserver(()=>applyRoomBg()).observe($('plane'),{childList:true});
   loadRoomBg()}
 
+/* Galería visual de ambientes */
+const GAL_SECS=[['all','Todo'],['rec','Recepción'],['fl','Flores'],['st','Stands'],['out','Exteriores']];
+const GAL={sec:'all',q:''};
+function galSec(v){return v.fl?'fl':v.st?'st':v.out?'out':'rec'}
+function galThumb(k,v){let a='';try{a=elArt({id:'gal'+k,kind:k,w:v.w,h:v.h,label:v.label})}catch(e){}
+  return a?a.replace(/ width="[^"]*" height="[^"]*"/,' preserveAspectRatio="xMidYMid meet"'):`<span class="galic">${ic(v.icon||'sparkles')}</span>`}
+function galCards(){const q=GAL.q.trim().toLowerCase(),cnt={};db.elements.forEach(e=>cnt[e.kind]=(cnt[e.kind]||0)+1);
+  const E=Object.entries(ELEMENTS).filter(([k,v])=>(GAL.sec==='all'||galSec(v)===GAL.sec)&&(!q||v.label.toLowerCase().includes(q)));
+  if(!E.length)return`<p class="galnone">No hay elementos con ese nombre. Prueben con otra palabra.</p>`;
+  return E.map(([k,v])=>`<button type="button" class="galcard s-${galSec(v)}" data-act="galAdd" data-v="${k}"><span class="galart">${galThumb(k,v)}</span><b>${esc(v.label)}</b>${cnt[k]?`<i class="galn">${cnt[k]} en el plano</i>`:''}<span class="galplus" aria-hidden="true">+</span></button>`).join('')}
+function galRender(){const g=document.getElementById('gal');if(!g)return;
+  g.querySelector('.galtabs').innerHTML=GAL_SECS.map(([k,l])=>`<button type="button" class="${GAL.sec===k?'on':''}" data-act="galSec" data-v="${k}">${l}</button>`).join('');
+  g.querySelector('.galgrid').innerHTML=galCards()}
+function openGallery(){closeQuick&&closeQuick();let g=document.getElementById('gal');if(g){g.remove()}
+  g=document.createElement('div');g.id='gal';g.className='gal';g.setAttribute('role','dialog');g.setAttribute('aria-label','Agregar al lugar');
+  g.innerHTML=`<div class="galbk" data-act="galClose"></div><div class="galsheet"><div class="galgrab"></div><header class="galhd"><div><h3>Agregar al lugar</h3><p>Toquen un elemento para ponerlo en el plano. Luego lo mueven con las flechas.</p></div><button type="button" class="icon-btn" data-act="galClose" aria-label="Cerrar">${ic('x')}</button></header>
+  <div class="galtools"><input type="search" class="galq" placeholder="Buscar: palmera, flores, barra…" value="${esc(GAL.q)}" autocomplete="off"><div class="galtabs"></div></div><div class="galgrid"></div></div>`;
+  document.body.appendChild(g);g.querySelector('.galq').addEventListener('input',e=>{GAL.q=e.target.value;g.querySelector('.galgrid').innerHTML=galCards()});
+  galRender();requestAnimationFrame(()=>g.classList.add('open'));
+  g.addEventListener('keydown',e=>{if(e.key==='Escape')closeGallery()})}
+function closeGallery(){const g=document.getElementById('gal');if(!g)return;g.classList.remove('open');setTimeout(()=>g.remove(),220)}
+function galAdd(k){closeGallery();addEl(k)}
+
 /* ================= Diseñador: dibujo de mesas ================= */
 let planColor='deco',lastTheme='clasica';
 function centerSVG(st,cx,cy,R,layout,W){
@@ -3105,7 +3160,7 @@ const A={
   delCortejo:a=>{const c=byId(db.cortejo,a);if(c)act(()=>{db.cortejo=db.cortejo.filter(x=>x!==c)},`Eliminaste a ${c.name} del cortejo`,{undo:true})},
   gRsvp:a=>{gF.rsvp=a.dataset.v;renderGuestList()},gotoTable:a=>goToTable(+a.dataset.tid),exportCSV:()=>exportGuests(),
   seatTab:a=>{seatTab=a.dataset.v;renderGuestPanel()},seatMode:a=>{seatMode=a.dataset.v;if(seatMode==='list')sel=null;renderSeating();if(seatMode==='plan')requestAnimationFrame(()=>{if(!fitted)fitPlan();else applyScale()})},
-  selTable:a=>goToTable(+a.dataset.tid),addTable:a=>{closeQuick();addTable(a.dataset.shape,a.dataset.cap)},addEl:a=>{closeQuick();addEl(a.dataset.v)},menuTables:a=>menuTables(a),menuEls:a=>menuEls(a),roomModal:()=>roomModal(),review:a=>openReview(a),open3D:()=>open3D(),close3D:()=>close3D(),cam:a=>cam3D(a.dataset.v),spin:a=>{V3.spin=!V3.spin;a.classList.toggle('on',V3.spin)},planColor:a=>{planColor=a.dataset.v;renderSeating()},nudge:a=>{const[x,y,r]=a.dataset.v.split(',').map(Number);nudge(x,y,r||0)},venuePhoto:()=>venuePhotoModal(),venuePhotoView:()=>venuePhotoView(),venuePhotoDel:()=>venuePhotoDel(),install:()=>pwaInstall(),installHide:()=>{lsSet('al_pwa_hide','1');renderInstall()},cloudOpen:()=>cloudOpen(),cloudSync:()=>{CLOUD.pending=true;cloudPush()},cloudBackups:()=>cloudBackups(),cloudRestore:a=>cloudRestore(a.dataset.v),cloudOff:()=>cloudOff(),tod:a=>{db.details.room.tod=a.dataset.v;persist();renderV3Bar();v3Rebuild()},v3dFam:()=>{planColor=planColor==='group'?'deco':'group';renderSeating();renderV3Bar();v3Rebuild()},
+  selTable:a=>goToTable(+a.dataset.tid),addTable:a=>{closeQuick();addTable(a.dataset.shape,a.dataset.cap)},addEl:a=>{closeQuick();addEl(a.dataset.v)},menuTables:a=>menuTables(a),menuEls:a=>menuEls(a),galClose:()=>closeGallery(),galSec:a=>{GAL.sec=a.dataset.v;galRender()},galAdd:a=>galAdd(a.dataset.v),roomModal:()=>roomModal(),review:a=>openReview(a),open3D:()=>open3D(),close3D:()=>close3D(),cam:a=>cam3D(a.dataset.v),spin:a=>{V3.spin=!V3.spin;a.classList.toggle('on',V3.spin)},planColor:a=>{planColor=a.dataset.v;renderSeating()},nudge:a=>{const[x,y,r]=a.dataset.v.split(',').map(Number);nudge(x,y,r||0)},venuePhoto:()=>venuePhotoModal(),venuePhotoView:()=>venuePhotoView(),venuePhotoDel:()=>venuePhotoDel(),install:()=>pwaInstall(),installHide:()=>{lsSet('al_pwa_hide','1');renderInstall()},cloudOpen:()=>cloudOpen(),cloudSync:()=>{CLOUD.pending=true;cloudPush()},cloudBackups:()=>cloudBackups(),cloudRestore:a=>cloudRestore(a.dataset.v),cloudOff:()=>cloudOff(),tod:a=>{db.details.room.tod=a.dataset.v;persist();renderV3Bar();v3Rebuild()},v3dFam:()=>{planColor=planColor==='group'?'deco':'group';renderSeating();renderV3Bar();v3Rebuild()},
   tSet:a=>{const t=selItem();if(t&&sel.kind==='table')act(()=>{t[a.dataset.k]=a.dataset.v})},tTheme:a=>{const t=selItem();if(t)act(()=>applyTheme(t,a.dataset.v),`Decoración ${THEMES[a.dataset.v].label.toLowerCase()} aplicada`)},tGroup:a=>{const t=selItem();if(t)act(()=>{t.group=a.dataset.v})},
   tNumD:a=>{const t=selItem();if(!t)return;const n=clamp((t.num||1)+(+a.dataset.d),1,99);if(db.tables.some(x=>x!==t&&x.num===n&&x.shape!=='head')){const o=db.tables.find(x=>x!==t&&x.num===n&&x.shape!=='head');act(()=>{o.num=t.num;t.num=n},`Intercambiaste los números con ${tNum(o)}`)}else act(()=>{t.num=n})},autoSeat:()=>autoSeat(),arrange:()=>arrange(),printPlan:()=>printPlan(),
   zoomIn:()=>setZoom(scale*1.2),zoomOut:()=>setZoom(scale/1.2),zoomFit:()=>fitPlan(),disarm:()=>{armed=null;renderSeating()},inspClose:()=>{sel=null;renderSeating()},
