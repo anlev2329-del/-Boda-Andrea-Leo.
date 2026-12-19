@@ -1,6 +1,6 @@
 // Base de datos de la boda: un documento JSON guardado en Vercel Blob (privado).
 // Acceso protegido con la "clave de la boda" que Andrea y Leo crean desde la app.
-import { put, get, head, list } from '@vercel/blob';
+import { put, get, head, list, del } from '@vercel/blob';
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const DATA = 'boda/data.json';
@@ -24,6 +24,7 @@ async function readBody(req) {
   return raw ? JSON.parse(raw) : {};
 }
 let AUTH_MEM = null;
+const RL = new Map();
 async function checkKey(req) {
   const key = req.headers['x-boda-key'];
   if (!key) return false;
@@ -59,9 +60,40 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true });
     }
 
+    // Público: invitados sugieren canciones (sin clave)
+    if (req.method === 'POST' && op === 'suggest') {
+      const b = await readBody(req).catch(() => ({}));
+      const clean = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+      const name = clean(b.name, 60), song = clean(b.song, 120), artist = clean(b.artist, 80), moment = clean(b.moment, 20), note = clean(b.note, 160);
+      if (b.website) return send(res, 200, { ok: true });
+      if (song.length < 2) return send(res, 400, { error: 'Escriban el nombre de la canción.' });
+      const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
+      const now = Date.now(); RL.set(ip, (RL.get(ip) || []).filter(t => now - t < 3600e3));
+      if (RL.get(ip).length >= 15) return send(res, 429, { error: 'Ya enviaron muchas canciones. Gracias, intenten más tarde.' });
+      RL.get(ip).push(now);
+      const id = now.toString(36) + randomBytes(3).toString('hex');
+      await put(`boda/requests/${id}.json`, JSON.stringify({ id, name, song, artist, moment, note, at: new Date(now).toISOString() }), { access: 'private', addRandomSuffix: false, contentType: 'application/json' });
+      return send(res, 200, { ok: true });
+    }
+
     const ok = await checkKey(req);
     if (ok === 'unavailable') return send(res, 503, { error: 'La nube no respondió. Se reintentará.' });
     if (!ok) { await sleep(700); return send(res, 401, { error: 'Clave incorrecta.' }); }
+
+    if (req.method === 'GET' && op === 'requests') {
+      const out = []; let cursor;
+      do { const r = await list({ prefix: 'boda/requests/', cursor, limit: 1000 }); cursor = r.cursor; for (const bl of r.blobs) { const j = await readJSON(bl.pathname).catch(() => null); if (j) out.push(j.json); } } while (cursor);
+      out.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+      return send(res, 200, { items: out });
+    }
+    if (req.method === 'POST' && op === 'reqdel') {
+      const { ids } = await readBody(req);
+      const ok2 = (Array.isArray(ids) ? ids : []).filter(x => /^[a-z0-9]+$/.test(String(x))).slice(0, 200);
+      const r = await list({ prefix: 'boda/requests/', limit: 1000 });
+      const urls = r.blobs.filter(bl => ok2.some(id => bl.pathname === `boda/requests/${id}.json`)).map(bl => bl.url);
+      if (urls.length) await del(urls);
+      return send(res, 200, { ok: true, deleted: urls.length });
+    }
 
     const cur = await readJSON(DATA);
     const rev = cur ? String(cur.json.rev || 1) : null;

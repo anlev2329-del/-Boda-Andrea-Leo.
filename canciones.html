@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pon tu canción · Boda de Andrea & Leo</title>
+<meta name="description" content="Ayúdanos a armar la música de nuestra boda: sugiere la canción que no puede faltar.">
+<meta property="og:title" content="¿Qué canción no puede faltar en nuestra boda?">
+<meta property="og:description" content="Andrea & Leo · Sugiere tu canción para el DJ">
+<meta property="og:image" content="/img/icon-512.png">
+<meta name="theme-color" content="#0b1a2d">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bodoni-moda@5/opsz-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/pinyon-script@5/400.css">
+<style>
+:root{--noche:#12263f;--deep:#0b1a2d;--champ:#b98f4e;--champ3:#d9bc86;--ink:#15243a;--muted:#6b7a8c;--line:#e3e8ec;--sans:'Plus Jakarta Sans Variable',system-ui,sans-serif;--serif:'Bodoni Moda Variable',Didot,Georgia,serif}
+*{box-sizing:border-box}
+html{background:var(--deep)}
+body{margin:0;min-height:100dvh;font:15px/1.55 var(--sans);color:var(--ink);background:radial-gradient(120% 70% at 50% 0%,#25476f 0%,#12263f 45%,#0b1a2d 100%);display:flex;flex-direction:column;align-items:center;padding:calc(28px + env(safe-area-inset-top)) 16px 40px}
+.top{text-align:center;color:#fff;max-width:520px}
+.names{font:400 64px/1 'Pinyon Script',cursive;color:var(--champ3);margin:0}
+.names span{font-family:var(--serif);font-style:italic;font-size:.6em;margin:0 .1em;color:#f4ecdd}
+h1{font:italic 500 30px/1.15 var(--serif);margin:14px 0 8px}
+.top p{color:#c9d4e0;margin:0 auto;max-width:420px}
+.card{width:100%;max-width:520px;background:#fff;border-radius:24px;padding:22px 20px;margin-top:26px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+label{display:grid;gap:6px;font-weight:650;font-size:13px;color:#3d4b5e;margin-bottom:14px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#f7f9fb;border:1px solid #d3dbe2;border-radius:12px;padding:12px 14px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--champ3);border-color:var(--champ)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:420px){.row{grid-template-columns:1fr}}
+button{width:100%;border:0;border-radius:14px;padding:15px;font:700 16px var(--sans);color:#fff;background:linear-gradient(180deg,#c9a15f,#a8803f);cursor:pointer;box-shadow:0 6px 16px rgba(169,128,63,.35)}
+button:disabled{opacity:.6}
+.hp{position:absolute;left:-9999px}
+.msg{margin:12px 0 0;font-size:14px;text-align:center;min-height:1.2em}
+.msg.err{color:#b54459}
+.done{text-align:center;padding:10px 0}
+.done h2{font:italic 500 28px/1.2 var(--serif);color:var(--noche);margin:6px 0}
+.done p{color:var(--muted);margin:0 0 16px}
+.done .again{background:#fff;color:var(--noche);border:1px solid #d3dbe2;box-shadow:none}
+.note{font-weight:400;color:var(--muted);font-size:12px}
+.foot{color:#8ea0b5;font-size:12px;margin-top:22px;text-align:center}
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="names">Andrea<span>&amp;</span>Leo</p>
+  <h1>¿Qué canción no puede faltar?</h1>
+  <p>Ayúdanos a armar la música de nuestra boda. Escribe la canción que quieres bailar con nosotros y se la pasamos al DJ.</p>
+</header>
+<main class="card" id="card">
+  <form id="f" autocomplete="off">
+    <label>Canción<input name="song" required maxlength="120" placeholder="Ej.: Vivir mi vida"></label>
+    <div class="row">
+      <label>Artista<input name="artist" maxlength="80" placeholder="Ej.: Marc Anthony"></label>
+      <label>Para qué momento
+        <select name="moment"><option value="fiesta">Fiesta</option><option value="cena">Cena</option><option value="coctel">Cóctel</option><option value="ceremonia">Ceremonia</option><option value="cierre">Cierre</option></select>
+      </label>
+    </div>
+    <label>Tu nombre<input name="name" maxlength="60" placeholder="Para saber quién la pidió"></label>
+    <label>Mensaje para los novios <span class="note">(opcional)</span><textarea name="note" rows="2" maxlength="160" placeholder="¿Por qué esta canción?"></textarea></label>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button type="submit" id="go">Enviar mi canción</button>
+    <p class="msg" id="msg" role="status"></p>
+  </form>
+</main>
+<p class="foot">Los novios ven todas las canciones y deciden cuáles van a la lista del DJ.</p>
+<script>
+const f=document.getElementById('f'),msg=document.getElementById('msg'),go=document.getElementById('go'),card=document.getElementById('card');
+try{const n=localStorage.getItem('al_guest_name');if(n)f.name.value=n}catch(e){}
+f.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='';msg.className='msg';go.disabled=true;go.textContent='Enviando…';
+  const d=Object.fromEntries(new FormData(f));try{localStorage.setItem('al_guest_name',d.name||'')}catch(e){}
+  try{const r=await fetch('/api/data?op=suggest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'No se pudo enviar. Intenta de nuevo.');
+    card.innerHTML=`<div class="done"><p class="names" style="font-size:44px">♪</p><h2>¡Gracias${d.name?', '+d.name.replace(/[<>&"]/g,''):''}!</h2><p>Tu canción llegó a Andrea y Leo.</p><button class="again" onclick="location.reload()">Sugerir otra canción</button></div>`;
+  }catch(err){msg.textContent=err.message||'No se pudo enviar. Revisa tu conexión.';msg.className='msg err';go.disabled=false;go.textContent='Enviar mi canción'}});
+</script>
+</body>
+</html>
