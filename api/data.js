@@ -5,6 +5,10 @@ import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const DATA = 'boda/data.json';
 const AUTH = 'boda/auth.json';
+const USERS = 'boda/users.json';
+const PEOPLE = { andrea: 'Andrea', leo: 'Leo', planner: 'Wedding planner' };
+let USERS_MEM = null;
+async function readUsers(force) { if (USERS_MEM && !force) return USERS_MEM; const u = (await readJSON(USERS).catch(() => null))?.json || {}; USERS_MEM = u; return u; }
 const MAX = 4 * 1024 * 1024;
 
 async function readJSON(path) {
@@ -25,9 +29,25 @@ async function readBody(req) {
 }
 let AUTH_MEM = null;
 const RL = new Map();
+async function checkMaster(key) {
+  let auth = AUTH_MEM;
+  if (!auth) { for (let i = 0; i < 3 && !auth; i++) { auth = (await readJSON(AUTH).catch(() => null))?.json || null; if (!auth) await sleep(400); } if (!auth) return 'unavailable'; AUTH_MEM = auth; }
+  const a = Buffer.from(hashKey(String(key).trim(), auth.salt), 'hex'), b = Buffer.from(auth.hash, 'hex');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+async function checkUser(user, key) {
+  if (!PEOPLE[user] || !key) return false;
+  let u = (await readUsers())[user];
+  if (!u) u = (await readUsers(true))[user];
+  if (!u) return false;
+  const a = Buffer.from(hashKey(String(key), u.salt), 'hex'), b = Buffer.from(u.hash, 'hex');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 async function checkKey(req) {
   const key = req.headers['x-boda-key'];
   if (!key) return false;
+  const user = req.headers['x-boda-user'];
+  if (user) return checkUser(String(user), String(key));
   let auth = AUTH_MEM;
   if (!auth) {
     for (let i = 0; i < 3 && !auth; i++) { auth = (await readJSON(AUTH).catch(() => null))?.json || null; if (!auth) await sleep(400); }
@@ -58,6 +78,32 @@ export default async function handler(req, res) {
         return send(res, 409, { error: 'Ya existe una clave para esta boda. Usen "Conectar este dispositivo".' });
       }
       return send(res, 200, { ok: true });
+    }
+
+    // Perfiles: Andrea, Leo y la wedding planner, cada uno con su clave
+    if (req.method === 'GET' && op === 'users') {
+      const u = await readUsers(true);
+      return send(res, 200, { users: Object.entries(PEOPLE).map(([id, name]) => ({ id, name, hasKey: !!u[id] })) });
+    }
+    if (req.method === 'POST' && op === 'login') {
+      const { user, key } = await readBody(req).catch(() => ({}));
+      if (await checkUser(String(user || ''), String(key || ''))) return send(res, 200, { ok: true, id: user, name: PEOPLE[user] });
+      await sleep(900); return send(res, 401, { error: 'Clave incorrecta.' });
+    }
+    if (req.method === 'POST' && op === 'userset') {
+      const { user, key, master, old } = await readBody(req).catch(() => ({}));
+      if (!PEOPLE[user]) return send(res, 400, { error: 'Perfil no válido.' });
+      if (typeof key !== 'string' || key.length < 6) return send(res, 400, { error: 'La clave debe tener al menos 6 caracteres.' });
+      const u = await readUsers(true);
+      let allowed = false;
+      if (old) allowed = await checkUser(user, String(old));
+      if (!allowed && master) { const m = await checkMaster(master); if (m === 'unavailable') return send(res, 503, { error: 'La nube no respondió. Intenten de nuevo.' }); allowed = m; }
+      if (!allowed) { await sleep(900); return send(res, 401, { error: old ? 'La clave actual no es correcta.' : 'La clave de la boda no es correcta.' }); }
+      const salt = randomBytes(16).toString('hex');
+      u[user] = { salt, hash: hashKey(key, salt), setAt: new Date().toISOString() };
+      await put(USERS, JSON.stringify(u), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+      USERS_MEM = u;
+      return send(res, 200, { ok: true, id: user, name: PEOPLE[user] });
     }
 
     // Público: invitados sugieren canciones (sin clave)
@@ -113,7 +159,7 @@ export default async function handler(req, res) {
       if (!body || typeof body.data !== 'object' || !body.data) return send(res, 400, { error: 'Datos inválidos.' });
       if (cur && !body.force && String(body.etag) !== rev) return send(res, 409, { error: 'conflict', etag: rev, savedAt: cur.json.savedAt, data: cur.json.data });
       const next = String((cur ? +rev : 0) + 1), savedAt = new Date().toISOString();
-      const payload = JSON.stringify({ rev: +next, savedAt, data: body.data, savedBy: String(body.device || '').slice(0, 40) });
+      const payload = JSON.stringify({ rev: +next, savedAt, data: body.data, savedBy: (PEOPLE[req.headers['x-boda-user']] || String(body.device || '')).slice(0, 40) });
       await put(DATA, payload, { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
       const day = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
       let backup = false;
