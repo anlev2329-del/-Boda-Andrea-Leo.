@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
+<script>const BUILD="20261219185520";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -1421,6 +1422,9 @@ html.locked,html.locked body{overflow:hidden}
 .ans{font-size:11.5px;color:var(--muted);background:var(--wash);border-radius:8px;padding:3px 7px}
 .ans.v-love{background:#fbe8ee;color:#a34a63}.ans.v-pick{background:var(--oksoft);color:var(--ok)}.ans.v-no{text-decoration:none;color:var(--muted)}
 .mechip.ph,.lgav.ph{background-size:cover;background-position:center;color:transparent}
+html.locked,html.locked body{background:#0b1a2d!important}
+html.locked body>*:not(#login):not(dialog){visibility:hidden}
+.login{background:#0b1a2d radial-gradient(120% 80% at 50% 0%,#25476f 0%,#12263f 50%,#0b1a2d 100%)}
 </style>
 </head>
 <body>
@@ -1667,7 +1671,7 @@ html.locked,html.locked body{overflow:hidden}
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script>const BUILD="20261219185410";
+<script>
 'use strict';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* ================= Constantes ================= */
