@@ -1439,7 +1439,7 @@ body{min-height:100vh;min-height:100dvh}
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script>
+<script>const BUILD="20261219142940";
 'use strict';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* ================= Constantes ================= */
@@ -2593,6 +2593,9 @@ async function pwaInstall(){
   openModal({title:'Instalar en el celular',submit:'',body:ios?`${safari?'':'<p class="cl-p"><b>Ábranla en Safari</b>: en iPhone solo Safari permite agregarla a la pantalla de inicio.</p>'}<ol class="steps"><li><span>1</span><div>Toquen el botón <b>Compartir</b> ${SHARE_SVG} abajo en Safari.</div></li><li><span>2</span><div>Bajen y elijan <b>Agregar a pantalla de inicio</b>.</div></li><li><span>3</span><div>Toquen <b>Agregar</b>. Aparece el ícono A&L y se abre como app.</div></li></ol>`:`<ol class="steps"><li><span>1</span><div>Toquen el menú <b>⋮</b> de Chrome, arriba a la derecha.</div></li><li><span>2</span><div>Elijan <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</div></li><li><span>3</span><div>Confirmen. El ícono A&L queda con sus apps.</div></li></ol>`});
 }
 const SHARE_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#2f6fd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+/* Actualización automática: si hay versión nueva publicada, la app se recarga sola. */
+async function checkUpdate(){if(!/^https:$/.test(location.protocol))return;try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.build&&j.build!==BUILD&&sessionStorage.getItem('al_reloaded')!==j.build){sessionStorage.setItem('al_reloaded',j.build);if(navigator.serviceWorker&&navigator.serviceWorker.controller){const rg=await navigator.serviceWorker.getRegistration();rg&&await rg.update()}location.reload()}}catch(e){}}
+addEventListener('load',()=>setTimeout(checkUpdate,800));document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 
 /* ================= Diseñador: dibujo de mesas ================= */
 let planColor='deco',lastTheme='clasica';

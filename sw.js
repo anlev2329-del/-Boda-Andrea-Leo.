@@ -1,9 +1,12 @@
-// Permite abrir la app sin internet. Los datos van por la base de datos y nunca se guardan aquí.
-const V='al-boda-v4',SHELL=['/','/img/hero.webp','/img/icon-192.png','/img/icon-512.png','/manifest.webmanifest'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
+// Siempre busca la versión nueva primero; la copia guardada solo se usa sin internet.
+const V='al-boda-v5';
+self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);
-  if(r.method!=='GET'||u.pathname.startsWith('/api/'))return;
-  if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{caches.open(V).then(c=>c.put('/',res.clone()));return res}).catch(()=>caches.match('/')));return}
-  if(u.origin===location.origin||/cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com/.test(u.host))e.respondWith(caches.match(r).then(hit=>{const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque')caches.open(V).then(c=>c.put(r,res.clone()));return res}).catch(()=>hit);return hit||net}));
+  if(r.method!=='GET'||u.pathname.startsWith('/api/')||u.pathname==='/version.json')return;
+  const same=u.origin===location.origin,cdn=/cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com/.test(u.host);
+  if(!same&&!cdn)return;
+  if(cdn){e.respondWith(caches.match(r).then(hit=>hit||fetch(r).then(res=>{const c=res.clone();caches.open(V).then(x=>x.put(r,c));return res})));return}
+  const key=r.mode==='navigate'?'/':r;
+  e.respondWith(fetch(r,{cache:'no-store'}).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(key,c))}return res}).catch(()=>caches.match(key)));
 });
