@@ -1,5 +1,5 @@
 // Permite abrir la app sin internet. Los datos van por la base de datos y nunca se guardan aquí.
-const V='al-boda-v2',SHELL=['/','/img/hero.webp','/img/icon-192.png','/img/icon-512.png','/manifest.webmanifest'];
+const V='al-boda-v3',SHELL=['/','/img/hero.webp','/img/icon-192.png','/img/icon-512.png','/manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);
