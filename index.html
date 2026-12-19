@@ -1212,6 +1212,11 @@ body{min-height:100vh;min-height:100dvh}
 .cloudcard b{font-size:15px}.cloudcard span{font-size:12.5px;color:#c9d6e3;line-height:1.4}
 .cloudcard .btn.primary{background:linear-gradient(180deg,#f8e9c8,#ecd3a2);color:#12263f;border:0;flex:none}
 @media (max-width:420px){.cloudcard{flex-wrap:wrap}.cloudcard .btn{width:100%;justify-content:center}}
+/* App instalada en iPhone: la barra baja un poco más, lejos del brillo de la hora */
+@media (max-width:960px){
+  html.standalone .appbar{padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:12px}
+  html.standalone body::before{height:calc(12px + env(safe-area-inset-top))}
+}
 </style>
 </head>
 <body>
@@ -1447,7 +1452,7 @@ body{min-height:100vh;min-height:100dvh}
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script>const BUILD="20261219172708";
+<script>const BUILD="20261219173003";
 'use strict';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* ================= Constantes ================= */
