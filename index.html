@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#12263f">
+<meta name="theme-color" content="#0b1a2d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0b1a2d">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1a2d">
 <meta name="apple-mobile-web-app-title" content="A&amp;L Boda">
 <meta name="format-detection" content="telephone=no">
 <title>A &amp; L Wedding Planner | Andrea &amp; Leo</title>
@@ -1194,6 +1196,14 @@ html.standalone .appbar,html.standalone .tabbar{-webkit-user-select:none;user-se
 }
 @media (max-width:440px){.subtabs button{padding:8px 9px;font-size:13px;gap:6px}.subtabs button .ic{display:none}}
 @media (max-width:380px){.ab-count{display:none!important}}
+/* Barra de estado del iPhone: siempre azul noche, sin franja blanca */
+html{background:#0b1a2d}
+@media (max-width:960px){
+  .appbar{background:#0b1a2d;backdrop-filter:none;-webkit-backdrop-filter:none}
+  body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0b1a2d;z-index:60;pointer-events:none}
+  .tabbar{background:#fff}
+}
+body{min-height:100vh;min-height:100dvh}
 </style>
 </head>
 <body>
