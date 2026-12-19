@@ -1218,6 +1218,21 @@ body{min-height:100vh;min-height:100dvh}
   html.standalone .appbar>*{align-self:center}
   html.standalone body::before{height:calc(12px + env(safe-area-inset-top))}
 }
+
+/* ===== Mover fácil y foto del lugar ===== */
+.movepad{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 12px;background:var(--champsoft);border:1px solid #e9dcc3;border-radius:14px;padding:10px 12px;margin:0 0 12px}
+.mp-t{font-weight:700;color:var(--noche);font-size:13px}
+.mp-grid{display:grid;grid-template-columns:repeat(4,40px);gap:6px;justify-content:start}
+.mp-grid button,.mp-rot button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line2);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--noche);font-size:20px;font-weight:700}
+.mp-grid button:active,.mp-rot button:active{transform:scale(.94);background:#f3ead9}
+.mp-grid .ic{width:18px;height:18px}.mp-grid .up{transform:rotate(180deg)}.mp-grid .left{transform:rotate(180deg)}
+.mp-rot{display:flex;gap:6px}
+.mp-hint{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+.room .roombg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0}
+.venuethumb{position:absolute;left:12px;top:12px;z-index:6;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line2);border-radius:14px;padding:4px 10px 4px 4px;box-shadow:var(--sh1);cursor:pointer;font-weight:650;font-size:12.5px;color:var(--noche)}
+.venuethumb img{width:42px;height:42px;object-fit:cover;border-radius:10px}
+.vp-prev{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin:0 0 12px}
+.vp-prev.big{max-height:70vh;object-fit:contain;background:#0b1a2d}
 </style>
 </head>
 <body>
@@ -1453,7 +1468,7 @@ body{min-height:100vh;min-height:100dvh}
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script>const BUILD="20261219173139";
+<script>const BUILD="20261219175224";
 'use strict';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* ================= Constantes ================= */
@@ -1482,10 +1497,10 @@ function mix(a,b,t){const A=hexRgb(a),B=hexRgb(b);return'#'+A.map((v,i)=>Math.ro
 const isDark=h=>{const[r,g,b]=hexRgb(h);return(r*299+g*587+b*114)/1000<140};
 const pad2=n=>String(n).padStart(2,'0');
 const ELEMENTS={stage:{label:'Escenario y tarima',w:320,h:110,icon:'stage'},dj:{label:'Cabina de DJ',w:150,h:70,icon:'music'},dance:{label:'Pista de baile',w:280,h:220,icon:'sparkles'},bar:{label:'Barra de bebidas',w:230,h:70,icon:'glass'},buffet:{label:'Buffet',w:270,h:72,icon:'utensils'},cake:{label:'Torta y postres',w:130,h:76,icon:'gift'},photo:{label:'Zona de fotos',w:180,h:110,icon:'camera'},lounge:{label:'Zona lounge',w:210,h:130,icon:'users'},gifts:{label:'Mesa de regalos',w:140,h:62,icon:'gift'},flowers:{label:'Arreglo floral',w:80,h:80,icon:'flower'},entry:{label:'Entrada principal',w:190,h:38,icon:'door'},exit:{label:'Salida',w:120,h:32,icon:'door'},aisle:{label:'Pasillo',w:90,h:420,icon:'dots'},
-  arch:{label:'Arco de ceremonia',w:230,h:70,icon:'arch',out:1},ceremony:{label:'Sillas de ceremonia',w:460,h:300,icon:'rows',out:1},tent:{label:'Carpa',w:640,h:440,icon:'tent',out:1},lights:{label:'Luces colgantes',w:560,h:380,icon:'bulb',out:1},palm:{label:'Palmera',w:120,h:120,icon:'palm',out:1,art:1},tree:{label:'Árbol',w:150,h:150,icon:'tree',out:1,art:1},hedge:{label:'Seto',w:320,h:50,icon:'hedge',out:1,art:1},umbrella:{label:'Sombrilla',w:130,h:130,icon:'umbrella',out:1,art:1},fire:{label:'Fogata',w:120,h:120,icon:'flame',out:1,art:1},lantern:{label:'Antorcha o farol',w:46,h:46,icon:'lantern',out:1,art:1},fountain:{label:'Fuente',w:150,h:150,icon:'drop',out:1,art:1},boardwalk:{label:'Camino de madera',w:100,h:460,icon:'path',out:1},hoop:{label:'Aro floral',w:170,h:44,icon:'hoop',out:1},boat:{label:'Bote decorativo',w:150,h:62,icon:'boat',out:1,art:1},patio:{label:'Zona de piedra',w:320,h:240,icon:'grid',out:1},rail:{label:'Baranda blanca',w:320,h:26,icon:'rail',out:1,art:1},wall:{label:'Muro de piedra',w:320,h:30,icon:'wall',out:1,art:1}};
+  arch:{label:'Arco de ceremonia',w:230,h:70,icon:'arch',out:1},ceremony:{label:'Sillas de ceremonia',w:460,h:300,icon:'rows',out:1},tent:{label:'Carpa',w:640,h:440,icon:'tent',out:1},lights:{label:'Luces colgantes',w:560,h:380,icon:'bulb',out:1},palm:{label:'Palmera',w:120,h:120,icon:'palm',out:1,art:1},tree:{label:'Árbol',w:150,h:150,icon:'tree',out:1,art:1},hedge:{label:'Seto',w:320,h:50,icon:'hedge',out:1,art:1},umbrella:{label:'Sombrilla',w:130,h:130,icon:'umbrella',out:1,art:1},fire:{label:'Fogata',w:120,h:120,icon:'flame',out:1,art:1},lantern:{label:'Antorcha o farol',w:46,h:46,icon:'lantern',out:1,art:1},fountain:{label:'Fuente',w:150,h:150,icon:'drop',out:1,art:1},boardwalk:{label:'Camino de madera',w:100,h:460,icon:'path',out:1},palapa:{label:'Palapa o kiosco',w:300,h:300,icon:'umbrella',out:1,art:1},tiles:{label:'Piso de baldosa',w:380,h:300,icon:'grid',out:1},hoop:{label:'Aro floral',w:170,h:44,icon:'hoop',out:1},boat:{label:'Bote decorativo',w:150,h:62,icon:'boat',out:1,art:1},patio:{label:'Zona de piedra',w:320,h:240,icon:'grid',out:1},rail:{label:'Baranda blanca',w:320,h:26,icon:'rail',out:1,art:1},wall:{label:'Muro de piedra',w:320,h:30,icon:'wall',out:1,art:1}};
 const THEMES={clasica:{label:'Clásica',desc:'Blanco, dorado y flores',cloth:'#fbf9f4',accent:'#c9a45c',chair:'#d4ae66',flower:'#f2d4d7',center:'flores'},noche:{label:'Azul noche',desc:'Azul profundo y champán',cloth:'#1c3354',accent:'#e2c792',chair:'#e8dcc2',flower:'#f6efe2',center:'velas'},natural:{label:'Natural',desc:'Verde salvia y marfil',cloth:'#f5efe1',accent:'#93a886',chair:'#b89a72',flower:'#b7c8a9',center:'follaje'},especial:{label:'Especial',desc:'Vino, dorado y flores',cloth:'#6b1f31',accent:'#d6b06a',chair:'#caa45e',flower:'#efc9d1',center:'flores'}};
 const CLOTHS=[['Blanco','#ffffff'],['Marfil','#f5efe1'],['Champán','#efe2c6'],['Rubor','#f3d9d9'],['Salvia','#c9d5bd'],['Gris perla','#dfe3e8'],['Azul noche','#1c3354'],['Vino','#6b1f31']];
-const CHAIRS=[['Dorado','#d4ae66'],['Champán','#e8dcc2'],['Plata','#c5ccd4'],['Blanco','#f7f7f5'],['Madera','#b89a72'],['Cristal','#d6e6ee'],['Negro','#2b2f36']];
+const CHAIRS=[['Dorado','#d4ae66'],['Champán','#e8dcc2'],['Plata','#c5ccd4'],['Blanco','#f7f7f5'],['Madera','#b89a72'],['Madera rústica','#a06a38'],['Cristal','#d6e6ee'],['Negro','#2b2f36']];
 const FLOWERS=[['Blanco','#fbfaf7'],['Rubor','#f2d4d7'],['Rosa vino','#b45468'],['Durazno','#f6cfb5'],['Lavanda','#d7cde8'],['Verde','#b7c8a9']];
 const CENTERS={flores:'Flores',velas:'Velas',follaje:'Follaje',candelabro:'Candelabro',ninguno:'Sin centro'};
 const FLOORS={madera:'Madera',marmol:'Mármol',cesped:'Césped',arena:'Arena',deck:'Deck',piedra:'Piedra'};
@@ -1679,7 +1694,7 @@ const IDB={p:null,
 async function imgSrc(item){if(item.src)return item.src;if(imgCache.has(item.key))return imgCache.get(item.key);try{const v=await IDB.get(item.key);if(v)imgCache.set(item.key,v);return v||''}catch(e){return''}}
 function hydrateImgs(root){(root||document).querySelectorAll('img[data-img]').forEach(async im=>{if(im.getAttribute('src'))return;const it=db.inspo.find(i=>String(i.id)===im.dataset.img);if(!it)return;const s=await imgSrc(it);if(s)im.src=s})}
 function compressImage(file,max=1100,q=.8){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(fr.error);fr.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error('img'));im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res({data:c.toDataURL('image/jpeg',q),w,h})};im.src=fr.result};fr.readAsDataURL(file)})}
-async function cleanOrphanImages(){try{const keys=await IDB.keys(),used=new Set(db.inspo.map(i=>i.key));for(const k of keys)if(!used.has(k))await IDB.del(k)}catch(e){}}
+async function cleanOrphanImages(){try{const keys=await IDB.keys(),used=new Set(db.inspo.map(i=>i.key).concat(['roombg']));for(const k of keys)if(!used.has(k))await IDB.del(k)}catch(e){}}
 
 /* ================= Toasts, modal, menú ================= */
 function toast(msg,{undo=false,tone=''}={}){
@@ -1731,7 +1746,7 @@ function renderNav(){
 }
 function openMore(){$('moreSheet').classList.add('open');$('scrim').classList.add('on')}
 function closeMore(){$('moreSheet').classList.remove('open');$('scrim').classList.remove('on')}
-function switchView(v){document.body.dataset.view=v;
+function switchView(v){document.body.dataset.view=v;if(v==='seating'&&typeof moveHint==='function')moveHint();
   if(!VIEWS.includes(v))v='dashboard';view=v;closeQuick();closeMore();
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id===v));
   renderNav();renderSidebar();
@@ -2147,6 +2162,8 @@ function elArt(e){
     let wires='',bulbs='';segs.forEach(([a,b])=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(2,Math.round(L/30));wires+=`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"/>`;for(let i=1;i<n;i++){const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n;bulbs+=`<circle cx="${f(x)}" cy="${f(y)}" r="7" fill="#ffd27a" fill-opacity=".22"/><circle cx="${f(x)}" cy="${f(y)}" r="2.8" fill="#ffe7a8" stroke="#d9a441" stroke-width=".8"/>`}});
     s=`<g stroke="#3b3a37" stroke-opacity=".55" stroke-width="1.2">${wires}</g>${bulbs}`+poles.map(([x,y])=>`<circle cx="${f(x)}" cy="${f(y)}" r="6" fill="#4a3a2c" stroke="#fff" stroke-width="1.5"/>`).join('')}
   else if(k==='boardwalk'){const n=Math.round(h/16);s=`<rect x="4" y="0" width="${w-8}" height="${h}" rx="3" fill="#a27b52"/>`;for(let i=0;i<n;i++)s+=`<rect x="6" y="${f(i*h/n+1)}" width="${w-12}" height="${f(h/n-2)}" rx="1.5" fill="${['#c49a6a','#b98d5d','#cfa676','#bd9162'][i%4]}"/>`;for(let y=20;y<h;y+=70)s+=`<circle cx="4" cy="${y}" r="4.5" fill="#6e5236"/><circle cx="${w-4}" cy="${y}" r="4.5" fill="#6e5236"/>`;s+=`<line x1="4" y1="0" x2="4" y2="${h}" stroke="#d9c39b" stroke-width="1.5"/><line x1="${w-4}" y1="0" x2="${w-4}" y2="${h}" stroke="#d9c39b" stroke-width="1.5"/>`}
+  else if(k==='palapa'){d=`<radialGradient id="${id}t" cx="45%" cy="40%"><stop offset="0" stop-color="#d9b77a"/><stop offset=".7" stop-color="#b98a4e"/><stop offset="1" stop-color="#8f6535"/></radialGradient>`;s=shadow(.12,.16,1.02)+`<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R*.97)}" fill="url(#${id}t)"/>`;for(let i=0;i<48;i++){const a=i/48*Math.PI*2;s+=`<line x1="${f(cx+Math.cos(a)*R*.12)}" y1="${f(cy+Math.sin(a)*R*.12)}" x2="${f(cx+Math.cos(a+.03)*R*.97)}" y2="${f(cy+Math.sin(a+.03)*R*.97)}" stroke="${i%3?'#8f6535':'#e2c38b'}" stroke-width="${i%3?1:1.6}" stroke-opacity=".7"/>`}[.35,.62,.86].forEach(q=>s+=`<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R*q)}" fill="none" stroke="#7a5428" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 5"/>`);s+=`<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R*.1)}" fill="#6e4a26"/>`}
+  else if(k==='tiles'){const cs=30;s=`<rect x="0" y="0" width="${f(w)}" height="${f(h)}" rx="8" fill="#b4573a"/>`;for(let y=0;y<h;y+=cs)for(let x=0;x<w;x+=cs){const i=(x/cs+y/cs)%2;s+=`<rect x="${f(x+1)}" y="${f(y+1)}" width="${f(Math.min(cs,w-x)-2)}" height="${f(Math.min(cs,h-y)-2)}" fill="${i?'#f1e4cf':'#c2603f'}"/>`}s+=`<rect x="1" y="1" width="${f(w-2)}" height="${f(h-2)}" rx="8" fill="none" stroke="#8c3e26" stroke-width="3"/>`}
   else if(k==='hoop'){s=`<rect x="${f(w*.12)}" y="${f(h*.44)}" width="${f(w*.76)}" height="${f(h*.14)}" rx="${f(h*.07)}" fill="#e9e1d2" stroke="#b9ad97"/>`;const n=14;for(let i=0;i<n;i++){const t=i/(n-1),x=w*.1+w*.8*t,y=h*.5+(r()-.5)*h*.25,big=t<.38||t>.85;s+=`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(big?9:6)}" ry="${f(big?6:4)}" fill="${i%2?'#6f9a59':'#4f7a3e'}" transform="rotate(${f(r()*80-40)} ${f(x)} ${f(y)})"/>`;if(big&&i%2)s+=`<circle cx="${f(x+2)}" cy="${f(y-2)}" r="5" fill="${['#ffffff','#f2d4d7','#f6e7c9'][i%3]}"/>`}}
   else if(k==='boat'){s=shadow(.06,.14,1.05)+`<path d="M6 ${f(cy)} Q8 5 ${f(w*.32)} 5 L${f(w*.74)} 5 Q${f(w-6)} ${f(h*.18)} ${f(w-3)} ${f(cy)} Q${f(w-6)} ${f(h*.82)} ${f(w*.74)} ${f(h-5)} L${f(w*.32)} ${f(h-5)} Q8 ${f(h-5)} 6 ${f(cy)}Z" fill="#2f6fb3" stroke="#1d4c80" stroke-width="2"/><path d="M14 ${f(cy)} Q15 12 ${f(w*.33)} 12 L${f(w*.72)} 12 Q${f(w-14)} ${f(h*.24)} ${f(w-12)} ${f(cy)} Q${f(w-14)} ${f(h*.76)} ${f(w*.72)} ${f(h-12)} L${f(w*.33)} ${f(h-12)} Q15 ${f(h-12)} 14 ${f(cy)}Z" fill="#f4f1ea"/>`+[.38,.62].map(q=>`<rect x="${f(w*q-5)}" y="12" width="10" height="${f(h-24)}" rx="2" fill="#a77b4f"/>`).join('')}
   else if(k==='patio'){const cs=34;s=`<rect x="0" y="0" width="${f(w)}" height="${f(h)}" rx="6" fill="#a89f91"/>`;for(let y=2;y<h-4;y+=cs)for(let x=2+((y/cs|0)%2?cs/2:0)-cs;x<w;x+=cs){const x0=Math.max(2,x),x1=Math.min(w-2,x+cs-3);if(x1-x0>4)s+=`<rect x="${f(x0)}" y="${f(y)}" width="${f(x1-x0)}" height="${f(Math.min(cs-3,h-2-y))}" rx="4" fill="${['#ddd5c8','#d3cabc','#e6dfd3','#cfc5b5'][(r()*4)|0]}"/>`}}
@@ -2160,7 +2177,7 @@ function elHTML(e){
   const inner=art?art+(D.art?'':`<span class="elab">${esc(e.label)}</span>`):`${e.kind==='flowers'?'':ic(D.icon||'sparkles')}<span>${esc(e.label)}</span>`;
   return`<div class="pel ${e.kind}${art?' x':''}${tall?' tall':''}${isSel?' sel':''}" data-eid="${e.id}" style="left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;transform:translate(-50%,-50%) rotate(${e.rot}deg)" title="${esc(e.label)}">${inner}<i class="rz" data-resize="1"></i></div>`;
 }
-const ZORD={patio:0,tent:1,boardwalk:2,aisle:2,ceremony:3,dance:4,lights:5};
+const ZORD={tiles:0,patio:0,tent:1,boardwalk:2,aisle:2,ceremony:3,dance:4,lights:5};
 function renderPlan(){
   const room=db.details.room,V=VENUES[room.type]||VENUES.salon;
   $('plane').className='plane v-'+room.type;
@@ -2187,6 +2204,7 @@ function roomModal(){
     <div class="fld full">Tipo de espacio<div class="venues">${Object.entries(VENUES).map(([k,v])=>vcard(k,v)).join('')}</div></div>
     <div class="fld full sea-row">Lado del mar<div class="rseg">${Object.entries(SEA_SIDES).map(([k,l])=>`<label><input type="radio" name="sea" value="${k}" ${r.sea===k?'checked':''}><span>${l}</span></label>`).join('')}</div></div>
     <div class="fld full">Piso del área de mesas<div class="floors">${Object.entries(FLOORS).map(([k,l])=>`<label class="floor f-${k}"><input type="radio" name="floor" value="${k}" ${r.floor===k?'checked':''}><span class="fsw"></span>${l}</label>`).join('')}</div></div>
+    <div class="fld full">Foto o plano del lugar<button type="button" class="btn" data-act="venuePhoto">${ic('image')}${ROOMBG?'Ver o cambiar la foto':'Subir foto o plano'}</button></div>
     <label class="sugg full"><input type="checkbox" name="suggest" ${hasOut?'':'checked'}><span><b>Agregar ambientación sugerida</b><small>Según el espacio: palmeras, árboles o faroles, luces colgantes sobre las mesas y un arco de ceremonia. Pueden moverlos o borrarlos después.</small></span></label></div>`,
     onOpen(dlg){dlg.querySelectorAll('input[name=type]').forEach(i=>i.addEventListener('change',()=>{const fl=dlg.querySelector(`input[name=floor][value=${VENUES[i.value].floor}]`);if(fl)fl.checked=true}))},
     onSubmit(d){const type=VENUES[d.type]?d.type:'salon',nm=d.name.trim(),AUTO={salon:'Salón principal',jardin:'Jardín',playa:'Playa',mirador:'Jardín frente al mar',terraza:'Terraza'},isAuto=!nm||Object.values(AUTO).includes(nm);let moved=0;act(()=>{db.details.room=Object.assign({},r,{name:isAuto?AUTO[type]:nm,floor:FLOORS[d.floor]?d.floor:VENUES[type].floor,type,sea:SEA_SIDES[d.sea]?d.sea:'top'});if(seaVenue(type))moved=leaveSea();if(d.suggest&&VENUES[type].out)suggestDecor()},moved?`Espacio actualizado. Movimos ${plural(moved,'elemento','elementos')} del agua a la arena`:'Espacio actualizado')}});
@@ -2338,6 +2356,10 @@ function el3D(X,e){
     segs.forEach(([a,b])=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),sag=Math.min(.55,L*.09),n=Math.max(3,Math.round(L/.28)),line=[];for(let i=0;i<=n;i++){const t=i/n,p=V(a[0]+(b[0]-a[0])*t,ph-.05-sag*4*t*(1-t),a[1]+(b[1]-a[1])*t);line.push(p);if(i>0&&i<n){const bulb=X.ball(g,V(p.x,p.y-.035,p.z),.026,'#ffe1a1','emit');X.glow(bulb,'#ffd27a',0)}}g.add(new T.Line(new T.BufferGeometry().setFromPoints(line),wm))});
     const nl=Math.max(e.w,e.h)>420?4:1;for(let i=0;i<nl;i++){const gl=new T.Object3D();gl.position.set(nl>1?(i%2?.25:-.25)*w:0,ph-.35,nl>1?(i<2?.25:-.25)*d:0);g.add(gl);X.light(gl,'#ffc978',night?1.5:.7,Math.max(w,d)*(nl>1?.75:1.1),2)}}
   else if(k==='boardwalk'){const tx=canvasTex(T,64,512,(c,W,H)=>{const n=24;for(let i=0;i<n;i++){c.fillStyle=`hsl(${27+Math.random()*5},${38+Math.random()*8}%,${46+Math.random()*10}%)`;c.fillRect(0,i*H/n,W,H/n);c.fillStyle='#00000045';c.fillRect(0,i*H/n,W,2)}},1,Math.max(1,d/2.6));const m=sh(new T.Mesh(new T.BoxGeometry(w*.9,.05,d),new T.MeshStandardMaterial({map:tx,roughness:.85})));m.position.y=.025;g.add(m);for(let z=-d/2+.2;z<d/2;z+=.7)for(const sx of[-1,1])X.seg(g,V(sx*w*.47,0,z),V(sx*w*.47,.45,z),.025,'#6e5236','cloth','cyl8')}
+  else if(k==='palapa'){const R=Math.min(w,d)/2,ph=2.2;for(let i=0;i<6;i++){const a=i/6*6.28;X.seg(g,V(Math.cos(a)*R*.72,0,Math.sin(a)*R*.72),V(Math.cos(a)*R*.72,ph,Math.sin(a)*R*.72),.06,'#7a5530','cloth','cyl8')}
+    const tt=canvasTex(T,256,64,(c,W,H)=>{c.fillStyle='#b98a4e';c.fillRect(0,0,W,H);for(let i=0;i<700;i++){c.strokeStyle=`hsl(${32+Math.random()*10},${40+Math.random()*20}%,${35+Math.random()*30}%)`;c.beginPath();const x=Math.random()*W;c.moveTo(x,0);c.lineTo(x+Math.random()*6-3,H);c.stroke()}},6,1);
+    const roof=sh(new T.Mesh(new T.ConeGeometry(R*1.05,1.5,24,1,true),new T.MeshStandardMaterial({map:tt,roughness:1,side:T.DoubleSide})));roof.position.y=ph+.7;g.add(roof);const fr=new T.Mesh(new T.CylinderGeometry(R*1.05,R*1.08,.18,24,1,true),new T.MeshStandardMaterial({map:tt,roughness:1,side:T.DoubleSide}));fr.position.y=ph-.05;g.add(fr)}
+  else if(k==='tiles'){const tx=canvasTex(T,256,256,(c,W,H)=>{const n=8;for(let i=0;i<n;i++)for(let j=0;j<n;j++){c.fillStyle=(i+j)%2?'#f1e4cf':'#c2603f';c.fillRect(i*W/n,j*H/n,W/n,H/n)}c.strokeStyle='#8c3e2666';for(let i=0;i<=n;i++){c.beginPath();c.moveTo(i*W/n,0);c.lineTo(i*W/n,H);c.moveTo(0,i*H/n);c.lineTo(W,i*H/n);c.stroke()}},Math.max(1,w/2.4),Math.max(1,d/2.4));const m=new T.Mesh(new T.BoxGeometry(w,.025,d),new T.MeshStandardMaterial({map:tx,roughness:.6}));m.position.y=.012;m.receiveShadow=true;g.add(m)}
   else if(k==='hoop'){const R=Math.max(.45,w/2*.82),base=.06;X.boxp(g,w*.8,base,.32,0,base/2,0,'#e9e1d2','cloth');const ring=sh(new T.Mesh(new T.TorusGeometry(R,.04,10,72),M('#d9bc86',{metalness:.5,roughness:.35})));ring.position.y=R+base;g.add(ring);
     const r=rng(hash32(e.id));for(let i=0;i<46;i++){const a=Math.PI*(.62+r()*.95)+(i%5===0?Math.PI*.9:0),p=V(Math.cos(a)*R,R+base+Math.sin(a)*R,(r()-.5)*.12);if(i%3){const m=X.part(X.G('ico',()=>new T.IcosahedronGeometry(1,1)),i%2?'#5f8a4c':'#4a7339','leafFlat');m.position.copy(p);m.scale.setScalar(.06+r()*.05);g.add(m)}else X.ball(g,p,.055+r()*.02,['#ffffff','#f2d4d7','#f6e7c9','#e7b8bf'][i%4])}}
   else if(k==='boat'){const shp=new T.Shape(),hw=w/2,hd=d/2;shp.moveTo(-hw,0);shp.quadraticCurveTo(-hw,-hd,-hw*.36,-hd);shp.lineTo(hw*.48,-hd);shp.quadraticCurveTo(hw,-hd*.6,hw,0);shp.quadraticCurveTo(hw,hd*.6,hw*.48,hd);shp.lineTo(-hw*.36,hd);shp.quadraticCurveTo(-hw,hd,-hw,0);
@@ -2619,6 +2641,32 @@ const SHARE_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" str
 /* Actualización automática: si hay versión nueva publicada, la app se recarga sola. */
 async function checkUpdate(){if(!/^https:$/.test(location.protocol))return;try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.build&&j.build!==BUILD&&sessionStorage.getItem('al_reloaded')!==j.build){sessionStorage.setItem('al_reloaded',j.build);if(navigator.serviceWorker&&navigator.serviceWorker.controller){const rg=await navigator.serviceWorker.getRegistration();rg&&await rg.update()}location.reload()}}catch(e){}}
 addEventListener('load',()=>setTimeout(checkUpdate,800));document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+
+/* ================= Mover fácil en el teléfono + foto del lugar ================= */
+function selItem2(){return sel?(sel.kind==='table'?table(sel.id):elem(sel.id)):null}
+function nudge(dx,dy,dr){const it=selItem2();if(!it)return;act(()=>{it.x=clamp(it.x+dx,40,PLAN_W-40);it.y=clamp(it.y+dy,40,PLAN_H-40);if(dr)it.rot=((it.rot||0)+dr+360)%360})}
+function movePadHTML(){return`<div class="movepad" role="group" aria-label="Mover"><span class="mp-t">Mover</span><div class="mp-grid"><button type="button" data-act="nudge" data-v="0,-20" aria-label="Arriba">${ic('chevD','up')}</button><button type="button" data-act="nudge" data-v="-20,0" aria-label="Izquierda">${ic('chevR','left')}</button><button type="button" data-act="nudge" data-v="20,0" aria-label="Derecha">${ic('chevR')}</button><button type="button" data-act="nudge" data-v="0,20" aria-label="Abajo">${ic('chevD')}</button></div><div class="mp-rot"><button type="button" data-act="nudge" data-v="0,0,-15" aria-label="Girar a la izquierda">↺</button><button type="button" data-act="nudge" data-v="0,0,15" aria-label="Girar a la derecha">↻</button></div><span class="mp-hint">También pueden arrastrarlo con el dedo en el plano.</span></div>`}
+function injectMovePad(){const ins=$('inspector');if(!ins||ins.hidden||!sel||ins.querySelector('.movepad'))return;const anchor=ins.querySelector('.isec')||ins.firstElementChild;if(!anchor)return;anchor.insertAdjacentHTML('beforebegin',movePadHTML())}
+function moveHint(){if(lsGet('al_move_hint'))return;lsSet('al_move_hint','1');setTimeout(()=>openModal({title:'Cómo armar el lugar',submit:'Entendido',body:`<ol class="steps"><li><span>1</span><div><b>Agreguen</b> mesas con <b>+ Mesa</b> y árboles, palmeras, palapas, pisos y más con <b>Ambientes</b>.</div></li><li><span>2</span><div><b>Toquen</b> una mesa o un ambiente para elegirlo.</div></li><li><span>3</span><div><b>Arrástrenlo</b> con el dedo, o usen las <b>flechas</b> y los botones de girar del panel.</div></li><li><span>4</span><div>Con dos dedos acercan y alejan el plano. En <b>Salón</b> pueden subir una <b>foto o plano del lugar</b> como guía.</div></li></ol>`,onSubmit(){}}),600)}
+/* Foto o plano del lugar */
+let ROOMBG='';
+async function loadRoomBg(){try{ROOMBG=(await IDB.get('roombg'))||''}catch(e){ROOMBG=''}applyRoomBg()}
+function applyRoomBg(){const r=db.details.room||{},room=document.querySelector('#plane .room');let im=document.querySelector('#plane .roombg');
+  if(room&&ROOMBG&&r.bgShow){if(!im){im=document.createElement('img');im.className='roombg';im.alt='';room.prepend(im)}im.src=ROOMBG;im.style.opacity=(r.bgOp??45)/100}else if(im)im.remove();
+  const th=$('venueThumb');if(th){th.hidden=!ROOMBG;if(ROOMBG)th.querySelector('img').src=ROOMBG}}
+function venuePhotoModal(){const r=db.details.room;openModal({title:'Foto o plano del lugar',submit:'Guardar',body:`<p class="cl-p">Suban una foto del lugar para tenerla a mano mientras arman las mesas. Si es un plano visto desde arriba, pueden ponerlo de fondo y acomodar todo encima.</p>
+  ${ROOMBG?`<img class="vp-prev" src="${ROOMBG}" alt="Foto del lugar">`:''}
+  <div class="fgrid">${fld(ROOMBG?'Cambiar la imagen':'Elegir imagen',`<input type="file" name="file" accept="image/*">`,'full')}
+  <label class="sugg full"><input type="checkbox" name="show" ${r.bgShow?'checked':''}><span><b>Usar como fondo del plano</b><small>Ideal para planos o fotos aéreas. Ajusten la transparencia abajo.</small></span></label>
+  ${fld('Transparencia del fondo',`<input type="range" name="op" min="10" max="90" value="${r.bgOp??45}">`,'full')}
+  ${ROOMBG?`<button type="button" class="btn ghost full" data-act="venuePhotoDel">Quitar la imagen</button>`:''}</div>`,
+  onSubmit(d,f){const file=f.querySelector('input[name=file]').files[0];(async()=>{if(file){try{const ci=await compressImage(file,1800,.78);ROOMBG=ci.data||ci;await IDB.set('roombg',ROOMBG)}catch(e){toast('No se pudo leer la imagen',{tone:'bad'})}}act(()=>{db.details.room.bgShow=!!d.show;db.details.room.bgOp=+d.op||45},'Foto del lugar guardada');applyRoomBg()})()}})}
+async function venuePhotoDel(){ROOMBG='';try{await IDB.del('roombg')}catch(e){}$('modal').close();act(()=>{db.details.room.bgShow=false},'Imagen quitada');applyRoomBg()}
+function venuePhotoView(){if(!ROOMBG)return venuePhotoModal();openModal({title:'Foto del lugar',submit:'Cambiar',body:`<img class="vp-prev big" src="${ROOMBG}" alt="Foto del lugar">`,onSubmit(){setTimeout(venuePhotoModal,50)}})}
+function venueInit(){const cv=$('inspector')&&$('inspector').parentElement;if(cv&&!$('venueThumb')){cv.insertAdjacentHTML('beforeend',`<button type="button" class="venuethumb" id="venueThumb" data-act="venuePhotoView" hidden><img alt=""><span>Foto del lugar</span></button>`)}
+  new MutationObserver(()=>{injectMovePad();applyRoomBg()}).observe($('inspector'),{childList:true,subtree:false,attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(()=>applyRoomBg()).observe($('plane'),{childList:true});
+  loadRoomBg()}
 
 /* ================= Diseñador: dibujo de mesas ================= */
 let planColor='deco',lastTheme='clasica';
@@ -3030,7 +3078,7 @@ const A={
   delCortejo:a=>{const c=byId(db.cortejo,a);if(c)act(()=>{db.cortejo=db.cortejo.filter(x=>x!==c)},`Eliminaste a ${c.name} del cortejo`,{undo:true})},
   gRsvp:a=>{gF.rsvp=a.dataset.v;renderGuestList()},gotoTable:a=>goToTable(+a.dataset.tid),exportCSV:()=>exportGuests(),
   seatTab:a=>{seatTab=a.dataset.v;renderGuestPanel()},seatMode:a=>{seatMode=a.dataset.v;if(seatMode==='list')sel=null;renderSeating();if(seatMode==='plan')requestAnimationFrame(()=>{if(!fitted)fitPlan();else applyScale()})},
-  selTable:a=>goToTable(+a.dataset.tid),addTable:a=>{closeQuick();addTable(a.dataset.shape,a.dataset.cap)},addEl:a=>{closeQuick();addEl(a.dataset.v)},menuTables:a=>menuTables(a),menuEls:a=>menuEls(a),roomModal:()=>roomModal(),review:a=>openReview(a),open3D:()=>open3D(),close3D:()=>close3D(),cam:a=>cam3D(a.dataset.v),spin:a=>{V3.spin=!V3.spin;a.classList.toggle('on',V3.spin)},planColor:a=>{planColor=a.dataset.v;renderSeating()},install:()=>pwaInstall(),installHide:()=>{lsSet('al_pwa_hide','1');renderInstall()},cloudOpen:()=>cloudOpen(),cloudSync:()=>{CLOUD.pending=true;cloudPush()},cloudBackups:()=>cloudBackups(),cloudRestore:a=>cloudRestore(a.dataset.v),cloudOff:()=>cloudOff(),tod:a=>{db.details.room.tod=a.dataset.v;persist();renderV3Bar();v3Rebuild()},v3dFam:()=>{planColor=planColor==='group'?'deco':'group';renderSeating();renderV3Bar();v3Rebuild()},
+  selTable:a=>goToTable(+a.dataset.tid),addTable:a=>{closeQuick();addTable(a.dataset.shape,a.dataset.cap)},addEl:a=>{closeQuick();addEl(a.dataset.v)},menuTables:a=>menuTables(a),menuEls:a=>menuEls(a),roomModal:()=>roomModal(),review:a=>openReview(a),open3D:()=>open3D(),close3D:()=>close3D(),cam:a=>cam3D(a.dataset.v),spin:a=>{V3.spin=!V3.spin;a.classList.toggle('on',V3.spin)},planColor:a=>{planColor=a.dataset.v;renderSeating()},nudge:a=>{const[x,y,r]=a.dataset.v.split(',').map(Number);nudge(x,y,r||0)},venuePhoto:()=>venuePhotoModal(),venuePhotoView:()=>venuePhotoView(),venuePhotoDel:()=>venuePhotoDel(),install:()=>pwaInstall(),installHide:()=>{lsSet('al_pwa_hide','1');renderInstall()},cloudOpen:()=>cloudOpen(),cloudSync:()=>{CLOUD.pending=true;cloudPush()},cloudBackups:()=>cloudBackups(),cloudRestore:a=>cloudRestore(a.dataset.v),cloudOff:()=>cloudOff(),tod:a=>{db.details.room.tod=a.dataset.v;persist();renderV3Bar();v3Rebuild()},v3dFam:()=>{planColor=planColor==='group'?'deco':'group';renderSeating();renderV3Bar();v3Rebuild()},
   tSet:a=>{const t=selItem();if(t&&sel.kind==='table')act(()=>{t[a.dataset.k]=a.dataset.v})},tTheme:a=>{const t=selItem();if(t)act(()=>applyTheme(t,a.dataset.v),`Decoración ${THEMES[a.dataset.v].label.toLowerCase()} aplicada`)},tGroup:a=>{const t=selItem();if(t)act(()=>{t.group=a.dataset.v})},
   tNumD:a=>{const t=selItem();if(!t)return;const n=clamp((t.num||1)+(+a.dataset.d),1,99);if(db.tables.some(x=>x!==t&&x.num===n&&x.shape!=='head')){const o=db.tables.find(x=>x!==t&&x.num===n&&x.shape!=='head');act(()=>{o.num=t.num;t.num=n},`Intercambiaste los números con ${tNum(o)}`)}else act(()=>{t.num=n})},autoSeat:()=>autoSeat(),arrange:()=>arrange(),printPlan:()=>printPlan(),
   zoomIn:()=>setZoom(scale*1.2),zoomOut:()=>setZoom(scale/1.2),zoomFit:()=>fitPlan(),disarm:()=>{armed=null;renderSeating()},inspClose:()=>{sel=null;renderSeating()},
@@ -3121,7 +3169,7 @@ window.addEventListener('resize',()=>{if(view==='seating'&&seatMode==='plan')app
 window.addEventListener('scroll',()=>{$('appbar').classList.toggle('scrolled',scrollY>8)},{passive:true});
 fillDetails();renderAll();
 switchView(hashView()||'dashboard');
-cloudInit();pwaInit();
+cloudInit();pwaInit();venueInit();
 setInterval(()=>{if(view==='dashboard')tickCountdown()},1000);
 if(migrateNote)setTimeout(()=>toast(migrateNote),400);
 persist();
