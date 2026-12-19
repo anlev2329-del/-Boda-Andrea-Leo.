@@ -1396,6 +1396,30 @@ html.locked,html.locked body{overflow:hidden}
 .mnprev img{width:100%;height:100%;object-fit:cover}
 .mnprev svg{width:30px;height:30px}.mnprev b{color:var(--ink)}
 @media(max-width:640px){.mnprev{max-height:220px;aspect-ratio:auto;height:220px}}
+.props{background:linear-gradient(180deg,#f3f8f9,#fff);border:1px solid #d6e7ea;border-radius:18px;padding:14px;margin-bottom:16px;display:grid;gap:12px}
+.props header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.props h3{margin:0;font:600 20px var(--serif);color:var(--noche)}
+.props header p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.propbtns{display:flex;gap:8px;flex-wrap:wrap}
+.askcard{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-left:4px solid var(--sea);border-radius:14px;padding:12px 14px}
+.askcard>div{flex:1;min-width:0;display:grid;gap:2px}
+.askcard small{color:var(--sea);font-weight:700;font-size:11.5px}
+.askcard b{font-size:15px}.askcard p{margin:0;color:var(--ink2);font-size:13px}
+.askn{font-size:12px;color:var(--muted)}
+@media(max-width:480px){.askcard:not(.pl){flex-direction:column;align-items:stretch}}
+.askgot{display:flex;gap:8px;overflow-x:auto;margin-top:6px}
+.askgot figure{margin:0;flex:0 0 110px}.askgot img{width:110px;height:140px;object-fit:cover;border-radius:10px;display:block}
+.askgot figcaption{font-size:11.5px;color:var(--ink2);margin-top:3px}
+.vote{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.vb{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line2);background:#fff;border-radius:10px;padding:6px 4px;font:inherit;font-size:11.5px;font-weight:650;color:var(--ink2);cursor:pointer;min-width:0}
+.vb svg{width:13px;height:13px;flex:0 0 auto}
+.vb.v-love.on{background:#fbe8ee;border-color:#e7b3c1;color:#a34a63}
+.vb.v-pick.on{background:var(--oksoft);border-color:#a9d3bb;color:var(--ok)}
+.vb.v-no.on{background:var(--wash);border-color:var(--line2);color:var(--muted);text-decoration:line-through}
+.mncard.prop .linkbtn{font-size:12px;margin-top:4px;justify-content:flex-start;text-align:left}
+.answers{display:grid;gap:3px;margin-top:4px}
+.ans{font-size:11.5px;color:var(--muted);background:var(--wash);border-radius:8px;padding:3px 7px}
+.ans.v-love{background:#fbe8ee;color:#a34a63}.ans.v-pick{background:var(--oksoft);color:var(--ok)}.ans.v-no{text-decoration:none;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1642,7 +1666,7 @@ html.locked,html.locked body{overflow:hidden}
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script>const BUILD="20261219184253";
+<script>const BUILD="20261219185019";
 'use strict';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* ================= Constantes ================= */
@@ -3024,7 +3048,7 @@ function mineCats(){return MINE_CATS[meId()]||MINE_CATS.planner}
 async function mineLoad(){if(!meId())return;try{const c=lsGet(mineKey());if(c&&!MINE.doc)MINE.doc=JSON.parse(c)}catch(e){}
   if(MINE.loading)return;MINE.loading=true;renderMine();
   try{const{status,j}=await capi('?op=mine');if(status===200){if(!MINE.dirty)MINE.doc=j;MINE.err='';lsSet(mineKey(),JSON.stringify(MINE.doc))}else MINE.err=j.error||'No se pudo abrir su espacio.'}catch(e){MINE.err=MINE.doc?'':'Sin conexión.'}
-  if(meId()==='planner'){try{const{status,j}=await capi('?op=shared');if(status===200)MINE.shared=j.spaces||[]}catch(e){}}
+  if(meId()==='planner'){try{const{status,j}=await capi('?op=shared');if(status===200){MINE.shared=j.spaces||[];MINE.votes=j.votes||{}}}catch(e){}}else propLoad();
   MINE.loading=false;renderMine()}
 function mineSave(){MINE.dirty=true;lsSet(mineKey(),JSON.stringify(MINE.doc));renderMine();clearTimeout(MINE.saveT);MINE.saveT=setTimeout(async()=>{MINE.saving=true;
   try{const{status,j}=await capi('?op=mine',{method:'PUT',body:JSON.stringify(MINE.doc)});if(status===200){MINE.doc.rev=j.rev;MINE.dirty=false;lsSet(mineKey(),JSON.stringify(MINE.doc))}else toast(j.error||'No se pudo guardar en la nube. Queda en este teléfono.')}catch(e){toast('Sin conexión. Se guardará cuando vuelva el internet.')}
@@ -3035,26 +3059,54 @@ function renderMine(){const root=document.getElementById('mineBody');if(!root)re
   const who=AUTHP[id].name,priv=id==='andrea'?'Solo tú lo ves. Leo no puede verlo.':id==='leo'?'Solo tú lo ves. Andrea no puede verlo.':'Solo tú lo ves.';
   const h=document.getElementById('mineTitle');if(h)h.textContent=id==='planner'?'Espacio de la wedding planner':'El espacio de '+who;
   if(!MINE.doc){root.innerHTML=`<p class="musnone">${MINE.err?esc(MINE.err):'Abriendo su espacio…'}</p>`;return}
-  const items=MINE.doc.items||[],cats=mineCats(),cnt=c=>items.filter(x=>x.cat===c).length;
+  const items=(MINE.doc.items||[]).filter(x=>!isProp(x)),cats=mineCats(),cnt=c=>items.filter(x=>x.cat===c).length;
   const vis=MINE.cat==='Todo'?items:items.filter(x=>x.cat===MINE.cat);
   root.innerHTML=`<div class="mnpriv">${ic('lock')}<span><b>${priv}</b>${id!=='planner'?` <label class="mnshare"><input type="checkbox" data-act="mineShare" ${MINE.doc.share?'checked':''}> Compartir con la wedding planner</label>`:''}</span><small>${MINE.saving?'Guardando…':MINE.dirty?'Pendiente de guardar':'Guardado en la nube'}</small></div>
-  <div class="mntools"><div class="galtabs mncats">${['Todo',...cats].map(c=>`<button type="button" class="${MINE.cat===c?'on':''}" data-act="mineCat" data-v="${esc(c)}">${esc(c)}${c!=='Todo'&&cnt(c)?` <i>${cnt(c)}</i>`:''}</button>`).join('')}</div><button type="button" class="btn primary" data-act="mineAdd">${ic('plus')} Agregar</button></div>
+  ${id==='planner'?propsPlannerHTML():propsNovioHTML()}<div class="mntools"><div class="galtabs mncats">${['Todo',...cats].map(c=>`<button type="button" class="${MINE.cat===c?'on':''}" data-act="mineCat" data-v="${esc(c)}">${esc(c)}${c!=='Todo'&&cnt(c)?` <i>${cnt(c)}</i>`:''}</button>`).join('')}</div><button type="button" class="btn primary" data-act="mineAdd">${ic('plus')} Agregar</button></div>
   ${vis.length?`<div class="mngrid">${vis.slice().reverse().map(x=>mineCard(x)).join('')}</div>`:`<button type="button" class="musempty mnempty" data-act="mineAdd">${ic('image')}<b>${MINE.cat==='Todo'?'Su espacio está vacío':'Nada en '+esc(MINE.cat)+' todavía'}</b><span>Agreguen fotos de ${id==='andrea'?'vestidos, accesorios, zapatos y todo lo que les guste':id==='leo'?'trajes, zapatos y accesorios':'ideas, proveedores y pendientes'}.</span></button>`}
-  ${MINE.shared&&MINE.shared.length?MINE.shared.map(s=>`<section class="mnshared"><h3>Lo que ${esc(s.name)} compartió contigo</h3>${s.items.length?`<div class="mngrid">${s.items.slice().reverse().map(x=>mineCard(x,true)).join('')}</div>`:'<p class="musnone">Todavía no hay nada.</p>'}</section>`).join(''):''}`}
-function mineEdit(itemId){const x=itemId?(MINE.doc.items||[]).find(i=>i.id===itemId):null,cats=mineCats();let img=x?x.img||'':'';
-  openModal({title:x?'Editar':'Agregar a mi espacio',submit:x?'Guardar':'Agregar',wide:true,extra:x?`<button type="button" class="btn danger" data-act="mineDel" data-id="${x.id}">${ic('trash')} Eliminar</button>`:'',
+  ${MINE.shared&&MINE.shared.length?MINE.shared.filter(s=>s.full).map(s=>`<section class="mnshared"><h3>Lo que ${esc(s.name)} compartió contigo</h3>${s.items.length?`<div class="mngrid">${s.items.filter(i=>!i.ask).slice().reverse().map(x=>mineCard(x,true)).join('')}</div>`:'<p class="musnone">Todavía no hay nada.</p>'}</section>`).join(''):''}`}
+function mineEdit(itemId,pre,askTitle){pre=pre||{};const x=itemId?(MINE.doc.items||[]).find(i=>String(i.id)===String(itemId)):null,cats=mineCats(),kind=x?x.kind:pre.kind,ask=x?x.ask:pre.ask;let img=x?x.img||'':'';
+  openModal({title:kind==='prop'?(x?'Editar opción':'Enviar opción a los novios'):ask?'Responder: '+esc(askTitle||''):x?'Editar':'Agregar a mi espacio',submit:x?'Guardar':'Agregar',wide:true,extra:x?`<button type="button" class="btn danger" data-act="mineDel" data-id="${x.id}">${ic('trash')} Eliminar</button>`:'',
   body:`<div class="mnform"><label class="mnpick"><input type="file" accept="image/*" hidden><span class="mnprev">${img?`<img src="${img}" alt="">`:`${ic('image')}<b>Subir foto</b><small>De la galería o la cámara</small>`}</span></label>
   <div class="fgrid">${fld('Nombre',`<input name="title" value="${esc(x?x.title:'')}" placeholder="Ej.: Vestido sirena con encaje">`,'full')}
-  ${fld('Categoría',`<select name="cat">${cats.map(c=>`<option ${(x?x.cat:MINE.cat)===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`)}
-  ${fld('Estado',`<select name="status">${MINE_ST.map(s=>`<option ${(x?x.status:'Idea')===s?'selected':''}>${s}</option>`).join('')}</select>`)}
+  ${kind==='prop'?fld('Para',`<select name="to">${Object.entries(TO_L).map(([k,l])=>`<option value="${k}" ${x&&x.to===k?'selected':''}>${l}</option>`).join('')}</select>`):''}${kind==='prop'?'':fld('Categoría',`<select name="cat">${cats.map(c=>`<option ${(x?x.cat:MINE.cat)===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`)}
+  ${kind==='prop'?'':fld('Estado',`<select name="status">${MINE_ST.map(s=>`<option ${(x?x.status:'Idea')===s?'selected':''}>${s}</option>`).join('')}</select>`)}
   ${fld('Tienda o diseñador',`<input name="store" value="${esc(x?x.store||'':'')}">`)}${fld('Precio',`<input name="price" inputmode="numeric" value="${x&&x.price?x.price:''}">`)}
   ${fld('Link',`<input name="link" type="url" value="${esc(x?x.link||'':'')}" placeholder="https://">`,'full')}
   ${fld('Notas',`<textarea name="note" rows="2" placeholder="Talla, ajustes, fecha de prueba…">${esc(x?x.note||'':'')}</textarea>`,'full')}</div></div>`,
   onOpen:dlg=>{const inp=dlg.querySelector('.mnpick input'),pv=dlg.querySelector('.mnprev');inp.addEventListener('change',async()=>{const f=inp.files[0];if(!f)return;pv.innerHTML='<small>Procesando…</small>';try{img=(await compressImage(f,900,.72)).data;pv.innerHTML=`<img src="${img}" alt="">`}catch(e){pv.innerHTML='<small>No se pudo leer la foto</small>'}})},
-  onSubmit:d=>{const it={id:x?x.id:uid(),title:String(d.title||'').trim(),cat:d.cat,status:d.status,store:String(d.store||'').trim(),price:+(String(d.price||'').replace(/[^\d]/g,''))||0,link:String(d.link||'').trim(),note:String(d.note||'').trim(),img,at:x?x.at:Date.now()};
+  onSubmit:d=>{if((kind==='prop'||ask)&&!img)return'Suban una foto.';const it={id:x?x.id:uid(),kind:kind||undefined,ask:ask||undefined,to:kind==='prop'?d.to:undefined,title:String(d.title||'').trim(),cat:d.cat||'Otros',status:d.status||'Idea',store:String(d.store||'').trim(),price:+(String(d.price||'').replace(/[^\d]/g,''))||0,link:String(d.link||'').trim(),note:String(d.note||'').trim(),img,at:x?x.at:Date.now()};
     const size=JSON.stringify(MINE.doc).length+img.length;if(size>3.8e6)return'Su espacio está lleno de fotos. Eliminen algunas para agregar más.';
-    MINE.doc.items=MINE.doc.items||[];if(x)Object.assign(x,it);else MINE.doc.items.push(it);mineSave();toast(x?'Guardado':'Agregado a su espacio')}})}
-function mineDel(itemId){confirmBox('Eliminar','¿Eliminar este elemento de su espacio?','Eliminar',()=>{MINE.doc.items=MINE.doc.items.filter(i=>i.id!==itemId);document.querySelectorAll('dialog[open]').forEach(d=>d.close());mineSave()})}
+    MINE.doc.items=MINE.doc.items||[];if(x)Object.assign(x,it);else MINE.doc.items.push(it);mineSave();toast(kind==='prop'?'Opción enviada a '+TO_L[d.to]:ask?'Foto enviada a la wedding planner':x?'Guardado':'Agregado a su espacio')}})}
+function mineDel(itemId){confirmBox('Eliminar','¿Eliminar este elemento de su espacio?','Eliminar',()=>{MINE.doc.items=MINE.doc.items.filter(i=>String(i.id)!==String(itemId));document.querySelectorAll('dialog[open]').forEach(d=>d.close());mineSave()})}
+/* Propuestas de la wedding planner y pedidos de fotos */
+const VOTE_L={love:['Me encanta','heart'],pick:['Elegido','check'],no:['No','x']};
+const TO_L={andrea:'Andrea',leo:'Leo',ambos:'Andrea y Leo'};
+async function propLoad(){if(meId()==='planner'||!meId())return;try{const{status,j}=await capi('?op=proposals');if(status===200){MINE.props=j;renderMine()}}catch(e){}}
+const isProp=x=>x.kind==='prop'||x.kind==='ask';
+function propCardNovio(x){const v=(MINE.props.votes||{})[x.id]||{};
+  return`<article class="mncard prop"><img src="${x.img}" alt="" loading="lazy"><div class="mnb"><b>${esc(x.title||'Opción')}</b>${x.note?`<p>${esc(x.note)}</p>`:''}${x.store?`<small>${esc(x.store)}</small>`:''}${x.price?`<em>${money(x.price)}</em>`:''}
+  <div class="vote">${Object.entries(VOTE_L).map(([k,[l,i]])=>`<button type="button" class="vb v-${k}${v.v===k?' on':''}" data-act="propVote" data-id="${x.id}" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div>
+  <button type="button" class="linkbtn" data-act="propComment" data-id="${x.id}">${v.comment?'💬 '+esc(v.comment):'Agregar comentario'}</button></div></article>`}
+function askCardNovio(x){const mine=(MINE.doc.items||[]).filter(i=>String(i.ask)===String(x.id));
+  return`<div class="askcard"><div><small>La wedding planner te pide</small><b>${esc(x.title)}</b>${x.note?`<p>${esc(x.note)}</p>`:''}<span class="askn">${mine.length?`${mine.length} ${mine.length>1?'fotos enviadas':'foto enviada'}`:'Aún no has subido fotos'}</span></div><button type="button" class="btn primary" data-act="askUpload" data-id="${x.id}">${ic('image')} Subir foto</button></div>`}
+function propsNovioHTML(){const P=MINE.props;if(!P||!P.items||!P.items.length)return'';const asks=P.items.filter(x=>x.kind==='ask'),props=P.items.filter(x=>x.kind==='prop');
+  const pend=props.filter(x=>!(P.votes||{})[x.id]).length;
+  return`<section class="props"><header><h3>De tu wedding planner</h3>${pend?`<span class="muscount">${pend} por responder</span>`:''}</header>${asks.map(askCardNovio).join('')}${props.length?`<div class="mngrid">${props.slice().reverse().map(propCardNovio).join('')}</div>`:''}</section>`}
+function propsPlannerHTML(){const items=(MINE.doc.items||[]).filter(isProp),V=MINE.votes||{},SP=MINE.shared||[];
+  const card=x=>{const who=x.to==='ambos'?['andrea','leo']:[x.to];const ans=who.map(u=>{const v=(V[u]||{})[x.id];return v?`<span class="ans v-${v.v}">${TO_L[u]}: ${v.v?VOTE_L[v.v][0]:''}${v.comment?` · “${esc(v.comment)}”`:''}</span>`:`<span class="ans">${TO_L[u]}: sin responder</span>`}).join('');
+    if(x.kind==='ask'){const got=SP.flatMap(s=>s.items.filter(i=>String(i.ask)===String(x.id)).map(i=>({...i,by:s.name})));return`<div class="askcard pl"><div><small>Pedido a ${TO_L[x.to]}</small><b>${esc(x.title)}</b>${x.note?`<p>${esc(x.note)}</p>`:''}<span class="askn">${got.length?got.length+' fotos recibidas':'Esperando fotos'}</span>${got.length?`<div class="askgot">${got.map(i=>`<figure><img src="${i.img}" alt=""><figcaption>${esc(i.title||'')}${i.note?' · '+esc(i.note):''}</figcaption></figure>`).join('')}</div>`:''}</div><button type="button" class="icon-btn" data-act="mineDel" data-id="${x.id}" aria-label="Eliminar pedido">${ic('trash')}</button></div>`}
+    return`<article class="mncard ed prop" data-act="mineEdit" data-id="${x.id}"><img src="${x.img}" alt="" loading="lazy"><div class="mnb"><small>Para ${TO_L[x.to]}</small><b>${esc(x.title||'Opción')}</b><div class="answers">${ans}</div></div></article>`};
+  const props=items.filter(x=>x.kind==='prop'),asks=items.filter(x=>x.kind==='ask');
+  return`<section class="props pl"><header><div><h3>Propuestas para los novios</h3><p>Envíen fotos de opciones para que elijan, o pídanles que suban las suyas.</p></div></header><div class="propbtns"><button type="button" class="btn primary" data-act="propNew">${ic('image')} Enviar opciones</button><button type="button" class="btn" data-act="askNew">${ic('plus')} Pedir fotos</button></div>
+  ${asks.map(card).join('')}${props.length?`<div class="mngrid">${props.slice().reverse().map(card).join('')}</div>`:asks.length?'':'<p class="musnone">Todavía no han enviado propuestas.</p>'}</section>`}
+function propNew(){mineEdit(null,{kind:'prop'})}
+function askNew(){openModal({title:'Pedir fotos a los novios',submit:'Enviar pedido',body:`<div class="fgrid">${fld('Qué necesitan',`<input name="title" required placeholder="Ej.: Fotos de vestidos que te gusten">`,'full')}${fld('Para',`<select name="to">${Object.entries(TO_L).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select>`)}${fld('Detalle (opcional)',`<textarea name="note" rows="2" placeholder="Ej.: Escote, largo y colores que te gusten"></textarea>`,'full')}</div>`,
+  onSubmit:d=>{const t=String(d.title||'').trim();if(!t)return'Escriban qué fotos necesitan.';MINE.doc.items.push({id:uid(),kind:'ask',title:t,to:d.to,note:String(d.note||'').trim(),at:Date.now()});mineSave();toast('Pedido enviado a '+TO_L[d.to])}})}
+async function propVote(id,v,comment){const P=MINE.props;P.votes=P.votes||{};const cur=P.votes[id]||{};const nv={v:v===undefined?cur.v:(cur.v===v?'':v),comment:comment===undefined?cur.comment||'':comment};P.votes[id]=nv;renderMine();
+  try{const{status}=await capi('?op=vote',{method:'POST',body:JSON.stringify({id,...nv})});if(status!==200)toast('No se pudo enviar la respuesta')}catch(e){toast('Sin conexión')}}
+function propComment(id){const cur=((MINE.props.votes||{})[id]||{}).comment||'';openModal({title:'Comentario para la wedding planner',submit:'Enviar',body:`<textarea name="c" rows="3" maxlength="300" placeholder="Ej.: Me gusta el encaje, pero sin mangas">${esc(cur)}</textarea>`,onSubmit:d=>{propVote(id,undefined,String(d.c||'').trim())}})}
+function askUpload(id){const a=MINE.props.items.find(x=>String(x.id)===String(id));mineEdit(null,{ask:id,cat:'Otros',note:''},a?a.title:'')}
 
 /* ================= Diseñador: dibujo de mesas ================= */
 let planColor='deco',lastTheme='clasica';
@@ -3466,7 +3518,7 @@ const A={
   delCortejo:a=>{const c=byId(db.cortejo,a);if(c)act(()=>{db.cortejo=db.cortejo.filter(x=>x!==c)},`Eliminaste a ${c.name} del cortejo`,{undo:true})},
   gRsvp:a=>{gF.rsvp=a.dataset.v;renderGuestList()},gotoTable:a=>goToTable(+a.dataset.tid),exportCSV:()=>exportGuests(),
   seatTab:a=>{seatTab=a.dataset.v;renderGuestPanel()},seatMode:a=>{seatMode=a.dataset.v;if(seatMode==='list')sel=null;renderSeating();if(seatMode==='plan')requestAnimationFrame(()=>{if(!fitted)fitPlan();else applyScale()})},
-  selTable:a=>goToTable(+a.dataset.tid),addTable:a=>{closeQuick();addTable(a.dataset.shape,a.dataset.cap)},addEl:a=>{closeQuick();addEl(a.dataset.v)},menuTables:a=>menuTables(a),menuEls:a=>menuEls(a),galClose:()=>closeGallery(),musTab:a=>{MUS.tab=a.dataset.v;renderMusic();if(MUS.tab==='canciones')reqLoad()},musDel:a=>act(()=>{db.music=db.music.filter(x=>x.id!=a.dataset.id)},'Quitado'),musFor:a=>{MUS.focus=a.dataset.v;renderMusic()},musCopy:()=>musCopy(),reqOk:a=>reqAccept(a.dataset.id),reqNo:a=>reqDel([a.dataset.id]),reqAll:()=>reqAcceptAll(),reqRefresh:()=>{REQ.items=null;renderMusic();reqLoad()},reqCopy:()=>{const t=guestLink();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Link copiado')).catch(()=>toast(t))},budTpl:()=>budTplModal(),mineAdd:()=>mineEdit(),mineEdit:a=>mineEdit(a.dataset.id),mineDel:a=>mineDel(a.dataset.id),mineCat:a=>{MINE.cat=a.dataset.v;renderMine()},mineShare:a=>{MINE.doc.share=a.checked;mineSave();toast(a.checked?'La wedding planner ya puede ver su espacio':'Su espacio vuelve a ser solo suyo')},lgPick:a=>{LOGIN.pick=a.dataset.v;LOGIN.mode='login';LOGIN.err='';renderLogin()},lgBack:()=>{LOGIN.pick=null;LOGIN.err='';renderLogin()},lgMode:()=>{LOGIN.mode=LOGIN.mode==='create'?'login':'create';LOGIN.err='';renderLogin()},meMenu:a=>meMenu(a),meKey:()=>{closeQuick();changeKeyModal()},meOut:()=>{closeQuick();logout()},cerPick:a=>cerPick(a.dataset.k,a.dataset.v),cerCopy:()=>copyText(['Programa musical de la ceremonia – Andrea & Leo',''].concat(cerText().slice(1)).join('\n'),'Programa copiado. Péguenlo en WhatsApp para el coro.'),galSec:a=>{GAL.sec=a.dataset.v;galRender()},galAdd:a=>galAdd(a.dataset.v),roomModal:()=>roomModal(),review:a=>openReview(a),open3D:()=>open3D(),close3D:()=>close3D(),cam:a=>cam3D(a.dataset.v),spin:a=>{V3.spin=!V3.spin;a.classList.toggle('on',V3.spin)},planColor:a=>{planColor=a.dataset.v;renderSeating()},nudge:a=>{const[x,y,r]=a.dataset.v.split(',').map(Number);nudge(x,y,r||0)},venuePhoto:()=>venuePhotoModal(),venuePhotoView:()=>venuePhotoView(),venuePhotoDel:()=>venuePhotoDel(),install:()=>pwaInstall(),installHide:()=>{lsSet('al_pwa_hide','1');renderInstall()},cloudOpen:()=>cloudOpen(),cloudSync:()=>{CLOUD.pending=true;cloudPush()},cloudBackups:()=>cloudBackups(),cloudRestore:a=>cloudRestore(a.dataset.v),cloudOff:()=>cloudOff(),tod:a=>{db.details.room.tod=a.dataset.v;persist();renderV3Bar();v3Rebuild()},v3dFam:()=>{planColor=planColor==='group'?'deco':'group';renderSeating();renderV3Bar();v3Rebuild()},
+  selTable:a=>goToTable(+a.dataset.tid),addTable:a=>{closeQuick();addTable(a.dataset.shape,a.dataset.cap)},addEl:a=>{closeQuick();addEl(a.dataset.v)},menuTables:a=>menuTables(a),menuEls:a=>menuEls(a),galClose:()=>closeGallery(),musTab:a=>{MUS.tab=a.dataset.v;renderMusic();if(MUS.tab==='canciones')reqLoad()},musDel:a=>act(()=>{db.music=db.music.filter(x=>x.id!=a.dataset.id)},'Quitado'),musFor:a=>{MUS.focus=a.dataset.v;renderMusic()},musCopy:()=>musCopy(),reqOk:a=>reqAccept(a.dataset.id),reqNo:a=>reqDel([a.dataset.id]),reqAll:()=>reqAcceptAll(),reqRefresh:()=>{REQ.items=null;renderMusic();reqLoad()},reqCopy:()=>{const t=guestLink();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Link copiado')).catch(()=>toast(t))},budTpl:()=>budTplModal(),mineAdd:()=>mineEdit(),propNew:()=>propNew(),askNew:()=>askNew(),propVote:a=>propVote(a.dataset.id,a.dataset.v),propComment:a=>propComment(a.dataset.id),askUpload:a=>askUpload(a.dataset.id),mineEdit:a=>mineEdit(a.dataset.id),mineDel:a=>mineDel(a.dataset.id),mineCat:a=>{MINE.cat=a.dataset.v;renderMine()},mineShare:a=>{MINE.doc.share=a.checked;mineSave();toast(a.checked?'La wedding planner ya puede ver su espacio':'Su espacio vuelve a ser solo suyo')},lgPick:a=>{LOGIN.pick=a.dataset.v;LOGIN.mode='login';LOGIN.err='';renderLogin()},lgBack:()=>{LOGIN.pick=null;LOGIN.err='';renderLogin()},lgMode:()=>{LOGIN.mode=LOGIN.mode==='create'?'login':'create';LOGIN.err='';renderLogin()},meMenu:a=>meMenu(a),meKey:()=>{closeQuick();changeKeyModal()},meOut:()=>{closeQuick();logout()},cerPick:a=>cerPick(a.dataset.k,a.dataset.v),cerCopy:()=>copyText(['Programa musical de la ceremonia – Andrea & Leo',''].concat(cerText().slice(1)).join('\n'),'Programa copiado. Péguenlo en WhatsApp para el coro.'),galSec:a=>{GAL.sec=a.dataset.v;galRender()},galAdd:a=>galAdd(a.dataset.v),roomModal:()=>roomModal(),review:a=>openReview(a),open3D:()=>open3D(),close3D:()=>close3D(),cam:a=>cam3D(a.dataset.v),spin:a=>{V3.spin=!V3.spin;a.classList.toggle('on',V3.spin)},planColor:a=>{planColor=a.dataset.v;renderSeating()},nudge:a=>{const[x,y,r]=a.dataset.v.split(',').map(Number);nudge(x,y,r||0)},venuePhoto:()=>venuePhotoModal(),venuePhotoView:()=>venuePhotoView(),venuePhotoDel:()=>venuePhotoDel(),install:()=>pwaInstall(),installHide:()=>{lsSet('al_pwa_hide','1');renderInstall()},cloudOpen:()=>cloudOpen(),cloudSync:()=>{CLOUD.pending=true;cloudPush()},cloudBackups:()=>cloudBackups(),cloudRestore:a=>cloudRestore(a.dataset.v),cloudOff:()=>cloudOff(),tod:a=>{db.details.room.tod=a.dataset.v;persist();renderV3Bar();v3Rebuild()},v3dFam:()=>{planColor=planColor==='group'?'deco':'group';renderSeating();renderV3Bar();v3Rebuild()},
   tSet:a=>{const t=selItem();if(t&&sel.kind==='table')act(()=>{t[a.dataset.k]=a.dataset.v})},tTheme:a=>{const t=selItem();if(t)act(()=>applyTheme(t,a.dataset.v),`Decoración ${THEMES[a.dataset.v].label.toLowerCase()} aplicada`)},tGroup:a=>{const t=selItem();if(t)act(()=>{t.group=a.dataset.v})},
   tNumD:a=>{const t=selItem();if(!t)return;const n=clamp((t.num||1)+(+a.dataset.d),1,99);if(db.tables.some(x=>x!==t&&x.num===n&&x.shape!=='head')){const o=db.tables.find(x=>x!==t&&x.num===n&&x.shape!=='head');act(()=>{o.num=t.num;t.num=n},`Intercambiaste los números con ${tNum(o)}`)}else act(()=>{t.num=n})},autoSeat:()=>autoSeat(),arrange:()=>arrange(),printPlan:()=>printPlan(),
   zoomIn:()=>setZoom(scale*1.2),zoomOut:()=>setZoom(scale/1.2),zoomFit:()=>fitPlan(),disarm:()=>{armed=null;renderSeating()},inspClose:()=>{sel=null;renderSeating()},

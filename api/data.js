@@ -128,7 +128,7 @@ export default async function handler(req, res) {
 
     // Espacio privado de cada persona (solo con su clave personal)
     const me = PEOPLE[req.headers['x-boda-user']] ? String(req.headers['x-boda-user']) : null;
-    if (op === 'mine' || op === 'shared') {
+    if (op === 'mine' || op === 'shared' || op === 'proposals' || op === 'vote') {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar su espacio.' });
       const path = u => `boda/private/${u}.json`;
       if (req.method === 'GET' && op === 'mine') { const r = await readJSON(path(me)).catch(() => null); return send(res, 200, r ? r.json : { items: [], share: false, rev: 0 }); }
@@ -138,10 +138,29 @@ export default async function handler(req, res) {
         await put(path(me), JSON.stringify(doc), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
         return send(res, 200, { ok: true, rev: doc.rev });
       }
+      if (req.method === 'GET' && op === 'proposals') {
+        const pl = (await readJSON(path('planner')).catch(() => null))?.json || { items: [] };
+        const items = (pl.items || []).filter(x => (x.kind === 'prop' || x.kind === 'ask') && (x.to === me || x.to === 'ambos'));
+        const votes = (await readJSON(`boda/private/votes-${me}.json`).catch(() => null))?.json || {};
+        return send(res, 200, { items, votes });
+      }
+      if (req.method === 'POST' && op === 'vote') {
+        if (me === 'planner') return send(res, 400, { error: 'Solo los novios responden.' });
+        const { id, v, comment } = await readBody(req);
+        const vp = `boda/private/votes-${me}.json`, votes = (await readJSON(vp).catch(() => null))?.json || {};
+        if (!v && !comment) delete votes[id]; else votes[String(id).slice(0, 40)] = { v: ['love', 'no', 'pick', 'done'].includes(v) ? v : '', comment: String(comment || '').slice(0, 300), at: new Date().toISOString() };
+        await put(vp, JSON.stringify(votes), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+        return send(res, 200, { ok: true });
+      }
       if (req.method === 'GET' && op === 'shared') {
-        const out = [];
-        if (me === 'planner') for (const u of ['andrea', 'leo']) { const r = await readJSON(path(u)).catch(() => null); if (r && r.json.share) out.push({ owner: u, name: PEOPLE[u], items: r.json.items || [] }); }
-        return send(res, 200, { spaces: out });
+        const out = [], votes = {};
+        if (me === 'planner') for (const u of ['andrea', 'leo']) {
+          const r = await readJSON(path(u)).catch(() => null), items = r ? r.json.items || [] : [];
+          const vis = r && r.json.share ? items : items.filter(x => x.ask);
+          if (vis.length || (r && r.json.share)) out.push({ owner: u, name: PEOPLE[u], items: vis, full: !!(r && r.json.share) });
+          votes[u] = (await readJSON(`boda/private/votes-${u}.json`).catch(() => null))?.json || {};
+        }
+        return send(res, 200, { spaces: out, votes });
       }
     }
 
