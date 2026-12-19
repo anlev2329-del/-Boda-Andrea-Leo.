@@ -1204,6 +1204,14 @@ html{background:#0b1a2d}
   .tabbar{background:#fff}
 }
 body{min-height:100vh;min-height:100dvh}
+
+.cloudcard{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#12263f,#1b3a5f);color:#fff;border-radius:20px;padding:16px 16px 16px 14px;margin-bottom:14px;box-shadow:0 10px 26px #0b1a2d33}
+.cloudcard .cc-ic{width:46px;height:46px;border-radius:14px;background:#d9bc8633;display:grid;place-items:center;flex:none}
+.cloudcard .cc-ic .ic{width:24px;height:24px;color:#ecd6ad}
+.cloudcard div{flex:1;display:grid;gap:3px;min-width:0}
+.cloudcard b{font-size:15px}.cloudcard span{font-size:12.5px;color:#c9d6e3;line-height:1.4}
+.cloudcard .btn.primary{background:linear-gradient(180deg,#f8e9c8,#ecd3a2);color:#12263f;border:0;flex:none}
+@media (max-width:420px){.cloudcard{flex-wrap:wrap}.cloudcard .btn{width:100%;justify-content:center}}
 </style>
 </head>
 <body>
@@ -1439,7 +1447,7 @@ body{min-height:100vh;min-height:100dvh}
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script>const BUILD="20261219142940";
+<script>const BUILD="20261219143129";
 'use strict';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 /* ================= Constantes ================= */
@@ -1840,7 +1848,7 @@ function renderDashboard(){
   const insp=`${pics.length?`<div class="thumbs">${pics.map(p=>`<img data-img="${p.id}" alt="${esc(p.cat)}" data-act="openInspo" data-id="${p.id}" style="cursor:zoom-in">`).join('')}${Array(Math.max(0,6-pics.length)).fill('<span class="ph-img"></span>').join('')}</div>`:`<div class="drop-zone" style="padding:18px">Suban fotos de referencia para decoración, flores o vestido.<br><button class="btn sm" data-act="quickUpload" style="margin-top:10px">${ic('upload')}Subir fotos</button></div>`}<div class="palette">${(d.palette||[]).map(p=>`<i style="background:${esc(p.hex)}" title="${esc(p.name)}"></i>`).join('')}</div>`;
   const vs=db.venues.filter(v=>v.status!=='Descartado').sort((a,b)=>VENUE_ST.indexOf(a.status)-VENUE_ST.indexOf(b.status)||b.rating-a.rating).slice(0,5);
   const ven=vs.length?`<div class="vlist">${vs.map(v=>`<div class="vrow" role="button" tabindex="0" data-act="openRef" data-ref="venue:${v.id}"><div><b>${esc(v.name)}</b> ${v.status==='Elegido'?'<span class="tag champ">Elegido</span>':v.status==='Favorito'?'<span class="tag sea">Favorito</span>':''}<div class="sub">${stars(v.rating,null,null,true)}${v.capacity?`<span>${v.capacity} personas</span>`:''}</div></div><div class="num"><b>${v.price?moneyShort(v.price):'<span class="muted" style="font-weight:400">Sin cotizar</span>'}</b></div></div>`).join('')}</div>`:`<div class="empty">Agreguen los lugares que están evaluando.</div>`;
-  setTimeout(()=>typeof renderInstall==='function'&&renderInstall());
+  setTimeout(()=>{typeof renderInstall==='function'&&renderInstall();typeof renderCloudCard==='function'&&renderCloudCard()});
   $('dashBody').innerHTML=hero+`<div class="dgrid">${kpis}</div>
   <div class="panel" style="margin-bottom:16px"><div class="ph"><span class="t"><span class="ib">${ic('flag')}</span>Ruta de planeación</span><span class="sub2">${d.date?'Plazos calculados desde la fecha de la boda':'Definan la fecha para ver los plazos'}</span></div>${route}</div>
   <div class="dgrid">
@@ -2555,7 +2563,7 @@ async function cloudRestore(name){
 }
 function cloudOff(){confirmBox('Desconectar este dispositivo','Este dispositivo deja de guardar en la nube. Los datos de la nube no se borran y pueden volver a conectarse con la clave.','Desconectar',()=>{CLOUD.on=false;CLOUD.key=null;lsSet(CK,null);lsSet(CE,null);lsSet(CS,null);lsSet(CD,null);CLOUD.etag=null;CLOUD.configured=true;cloudState('off');toast('Dispositivo desconectado')})}
 const relTime=t=>{if(!t)return'';const s=(Date.now()-new Date(t))/1000;return s<45?'hace un momento':s<3600?`hace ${Math.round(s/60)} min`:s<86400?`hace ${Math.round(s/3600)} h`:new Date(t).toLocaleDateString('es-CO',{day:'numeric',month:'short'})};
-function renderCloud(){
+function renderCloud(){renderCloudCard();
   const L={off:['Sin conectar','off'],ok:['Guardado en la nube','ok'],sync:['Guardando…','sync'],pending:['Cambios por guardar','sync'],offline:['Sin conexión, se guardará al volver','warn'],err:[CLOUD.msg||'Error al guardar','bad']}[CLOUD.state]||['','off'];
   const st=cloudAvail()?(CLOUD.on?L[1]:'off'):'off',title=cloudAvail()?(CLOUD.on?L[0]+(CLOUD.state==='ok'&&CLOUD.savedAt?' '+relTime(CLOUD.savedAt):''):'Base de datos sin conectar'):'Archivo local';
   document.querySelectorAll('.cloudbtn').forEach(b=>{b.className=b.className.replace(/\bcs-\w+/g,'').trim()+' cs-'+st;b.title=title;b.setAttribute('aria-label',title)});
@@ -2565,6 +2573,15 @@ function renderCloud(){
   else if(!CLOUD.on)body=`<p>${CLOUD.configured?'La base de datos ya está creada. Conecten este dispositivo con la clave de la boda para ver y guardar todo.':'Guarden todo en línea para no perder nada si se borra el navegador, y para verlo desde los dos celulares.'}</p><div class="cl-acts"><button class="btn primary" data-act="cloudOpen">${ic('cloud')}${CLOUD.configured?'Conectar este dispositivo':'Crear la base de datos'}</button></div>`;
   else body=`<div class="cl-stat cs-${L[1]}"><i></i><b>${esc(L[0])}</b>${CLOUD.state==='ok'&&CLOUD.savedAt?`<span>${relTime(CLOUD.savedAt)}</span>`:''}</div><p>Cada cambio se guarda solo en la nube y aparece en los otros dispositivos conectados. Además se guarda una copia por día.</p><div class="cl-acts"><button class="btn" data-act="cloudSync">${ic('upload')}Guardar ahora</button><button class="btn" data-act="cloudBackups">${ic('clock')}Respaldos diarios</button><button class="btn ghost" data-act="cloudOff">Desconectar este dispositivo</button></div>`;
   p.innerHTML=`<div class="ph"><span class="t"><span class="ib">${ic('cloud')}</span>Base de datos en la nube</span></div>${body}<p class="cl-note">Las fotos de inspiración se quedan en cada dispositivo.</p>`;
+}
+/* Tarjeta visible en Inicio mientras la nube no esté conectada */
+function renderCloudCard(){
+  document.querySelectorAll('.cloudcard').forEach(n=>n.remove());
+  if(!cloudAvail()||CLOUD.on)return;const host=$('dashBody');if(!host)return;
+  const c=document.createElement('div');c.className='cloudcard';
+  const conn=CLOUD.configured;
+  c.innerHTML=`<span class="cc-ic">${ic('cloud')}</span><div><b>${conn?'Conecten este teléfono a su base de datos':'Guarden todo automáticamente en la nube'}</b><span>${conn?'Escriban la clave de la boda y verán los mismos datos que en el otro teléfono.':'Cada cambio se guarda solo y se ve igual en el teléfono de Andrea y en el de Leo. No se pierde nada si se borra la app.'}</span></div><button class="btn primary" data-act="cloudOpen">${conn?'Conectar':'Activar'}</button>`;
+  host.prepend(c);
 }
 
 /* ================= App instalable (PWA) ================= */
