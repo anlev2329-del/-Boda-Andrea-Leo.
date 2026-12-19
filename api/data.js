@@ -128,6 +128,16 @@ export default async function handler(req, res) {
 
     // Espacio privado de cada persona (solo con su clave personal)
     const me = PEOPLE[req.headers['x-boda-user']] ? String(req.headers['x-boda-user']) : null;
+    if (req.method === 'GET' && op === 'avatars') { const r = await readJSON('boda/avatars.json').catch(() => null); return send(res, 200, { avatars: r ? r.json : {} }); }
+    if (req.method === 'POST' && op === 'avatar') {
+      if (!me) return send(res, 403, { error: 'Entren con su clave personal.' });
+      const { img } = await readBody(req);
+      if (img && (typeof img !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(img) || img.length > 400000)) return send(res, 400, { error: 'Foto no válida.' });
+      const r = await readJSON('boda/avatars.json').catch(() => null), av = r ? r.json : {};
+      if (img) av[me] = img; else delete av[me];
+      await put('boda/avatars.json', JSON.stringify(av), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+      return send(res, 200, { ok: true });
+    }
     if (op === 'mine' || op === 'shared' || op === 'proposals' || op === 'vote') {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar su espacio.' });
       const path = u => `boda/private/${u}.json`;
