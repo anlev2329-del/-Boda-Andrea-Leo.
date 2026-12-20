@@ -163,7 +163,7 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true });
     }
     // Chat: grupo de los tres o chats directos entre dos
-    if (['chat', 'chats', 'media', 'vapid', 'pushsub', 'pushoff'].includes(op)) {
+    if (['chat', 'chats', 'media', 'vapid', 'pushsub', 'pushoff', 'upload'].includes(op)) {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar el chat.' });
       const CONVS = { grupo: ['andrea', 'leo', 'planner'], 'andrea-leo': ['andrea', 'leo'], 'andrea-planner': ['andrea', 'planner'], 'leo-planner': ['leo', 'planner'] };
       const cpath = c => c === 'grupo' ? 'boda/chat.json' : `boda/chat-${c}.json`;
@@ -179,6 +179,13 @@ export default async function handler(req, res) {
         const { endpoint } = await readBody(req); const P = (await readJSON('boda/push.json').catch(() => null))?.json || {}; P[me] = (P[me] || []).filter(x => x.endpoint !== endpoint);
         await put('boda/push.json', JSON.stringify(P), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
         return send(res, 200, { ok: true });
+      }
+      if (op === 'upload' && req.method === 'POST') {
+        const { data } = await readBody(req);
+        if (typeof data !== 'string' || !/^data:(audio|image)\/[a-z0-9.+-]+(;[^,]*)?;base64,/i.test(data) || data.length > 3000000) return send(res, 400, { error: 'Archivo no válido o muy grande.' });
+        const id = Date.now().toString(36) + randomBytes(4).toString('hex');
+        await put(`boda/media/${id}.json`, JSON.stringify({ c: 'grupo', data, by: me }), { access: 'private', addRandomSuffix: false, contentType: 'application/json' });
+        return send(res, 200, { id });
       }
       if (op === 'media') {
         const id = String(url.searchParams.get('id') || ''); if (!/^[a-z0-9]+$/.test(id)) return send(res, 400, { error: 'id' });
