@@ -138,6 +138,27 @@ export default async function handler(req, res) {
       await put('boda/avatars.json', JSON.stringify(av), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
       return send(res, 200, { ok: true });
     }
+    // Chat entre Andrea, Leo y la wedding planner
+    if (op === 'chat') {
+      if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar el chat.' });
+      const CH = 'boda/chat.json';
+      const cur = (await readJSON(CH).catch(() => null))?.json || { messages: [] };
+      if (req.method === 'GET') { const after = +url.searchParams.get('after') || 0; return send(res, 200, { messages: cur.messages.filter(m => m.at > after), reads: cur.reads || {} }); }
+      if (req.method === 'POST') {
+        const b = await readBody(req);
+        if (b.read) { cur.reads = cur.reads || {}; cur.reads[me] = +b.read || Date.now(); }
+        else {
+          const text = String(b.text || '').slice(0, 2000).trim(), img = typeof b.img === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(b.img) && b.img.length < 500000 ? b.img : '';
+          if (!text && !img) return send(res, 400, { error: 'Mensaje vacío.' });
+          let at = Date.now(); const last = cur.messages[cur.messages.length - 1]; if (last && last.at >= at) at = last.at + 1;
+          cur.messages.push({ id: at.toString(36) + randomBytes(2).toString('hex'), u: me, text, img, at });
+          let size = JSON.stringify(cur).length; while ((cur.messages.length > 800 || size > 3.5e6) && cur.messages.length > 1) { cur.messages.shift(); size = JSON.stringify(cur).length; }
+          cur.reads = cur.reads || {}; cur.reads[me] = at;
+        }
+        await put(CH, JSON.stringify(cur), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+        return send(res, 200, { ok: true, reads: cur.reads });
+      }
+    }
     if (op === 'mine' || op === 'shared' || op === 'proposals' || op === 'vote') {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar su espacio.' });
       const path = u => `boda/private/${u}.json`;
