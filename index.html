@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261220090100";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261220091022";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -4174,10 +4174,14 @@ async function callFlip(){const c=CALL.c;if(!c||!c.local||c.kind!=='video')retur
   try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:facing},width:{ideal:960},height:{ideal:540}}}).catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:facing}}));const nt=s.getVideoTracks()[0];const old=c.local.getVideoTracks()[0];
     Object.values(c.peers).forEach(pc=>{const snd=pc.getSenders().find(x=>x.track&&x.track.kind==='video');snd&&snd.replaceTrack(nt)});if(old){c.local.removeTrack(old);old.stop()}c.local.addTrack(nt);nt.enabled=!c.camOff;c.facing=facing;callRender(true)}catch(e){toast('No se pudo cambiar de cámara')}}
 async function callWake(on){try{if(on&&navigator.wakeLock)CALL.lock=await navigator.wakeLock.request('screen');else if(!on&&CALL.lock){CALL.lock.release();CALL.lock=null}}catch(e){}}
-function callTones(kind){clearInterval(CALL.tone);CALL.tone=0;if(navigator.vibrate)navigator.vibrate(0);sndLoud(kind==='in');if(!kind)return;
+function callSysRing(on){clearInterval(CALL.sysT);CALL.sysT=0;const c=CALL.c;
+  if(!on){if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications()).then(ns=>ns.forEach(n=>{if(/^call/.test(n.tag||''))n.close()})).catch(()=>{});return}
+  if(!c||!sysCan())return;const who=callName(c.from),fire=()=>sysNotify(`📞 ${who} te está llamando`,c.kind==='video'?'Videollamada entrante · Toca para contestar':'Llamada entrante · Toca para contestar','call-'+c.id,'/#/chat',{requireInteraction:true,vibrate:[800,400,800,400,800]});
+  fire();let n=0;CALL.sysT=setInterval(()=>{if(++n>8||!CALL.c||CALL.c.state!=='ringing')return callSysRing(false);fire()},5000)}
+function callTones(kind){clearInterval(CALL.tone);CALL.tone=0;if(navigator.vibrate)navigator.vibrate(0);sndLoud(kind==='in');callSysRing(kind==='in');if(!kind)return;
   const A=window.AudioContext||window.webkitAudioContext;const play=()=>{try{const ac=sndCtx();if(!ac)return;const t=ac.currentTime;
     const notes=kind==='in'?[[659,0],[784,.18],[988,.36],[784,.9],[988,1.08],[1319,1.26]]:[[440,0],[480,0]];
-    notes.forEach(([f,dl])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;const len=kind==='in'?.5:1.6,vol=kind==='in'?.14:.05;g.gain.setValueAtTime(0,t+dl);g.gain.linearRampToValueAtTime(vol,t+dl+.03);g.gain.setValueAtTime(vol,t+dl+len-.15);g.gain.exponentialRampToValueAtTime(.001,t+dl+len);o.connect(g);g.connect(ac.destination);o.start(t+dl);o.stop(t+dl+len+.05)})}catch(e){}
+    notes.forEach(([f,dl])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=kind==='in'?'triangle':'sine';o.frequency.value=f;const len=kind==='in'?.5:1.6,vol=kind==='in'?.32:.12;g.gain.setValueAtTime(0,t+dl);g.gain.linearRampToValueAtTime(vol,t+dl+.03);g.gain.setValueAtTime(vol,t+dl+len-.15);g.gain.exponentialRampToValueAtTime(.001,t+dl+len);o.connect(g);g.connect(ac.destination);o.start(t+dl);o.stop(t+dl+len+.05)})}catch(e){}
     if(kind==='in'&&navigator.vibrate)navigator.vibrate([500,250,500])};
   if(A)play();else if(kind==='in'&&navigator.vibrate)navigator.vibrate([500,250,500]);CALL.tone=setInterval(()=>{if(A)play();else if(navigator.vibrate)navigator.vibrate([500,250,500])},kind==='in'?3000:4000)}
 function callUIRemove(){clearInterval(CALL.tick);CALL.tick=0;const el=document.getElementById('callUI');if(el){el.classList.add('out');setTimeout(()=>el.remove(),250)}document.documentElement.classList.remove('incall')}
