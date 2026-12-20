@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261220112341";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261220112919";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -1948,6 +1948,32 @@ html,body{max-width:100%;overflow-x:hidden}
 @media(min-width:900px){.lbimgw img{max-height:calc(100dvh - 90px)}.lbsheet{max-height:none}}
 @media(max-width:600px){.fold>.ph .sub2,.fold:not(.closed)>.ph .sub2{display:none}}
 .lbxopen .toast-wrap,.lbxopen #toasts{z-index:430}
+/* Formas de ver la galería */
+.galtools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 12px}
+.galmodes{display:flex;gap:4px;background:var(--champwash,#fbf3e4);padding:4px;border-radius:14px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.galmodes::-webkit-scrollbar{display:none}
+.gm{flex:0 0 auto;display:flex;align-items:center;gap:6px;border:0;background:none;border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer}
+.gm .ic{width:17px;height:17px}.gm.on{background:#fff;color:var(--noche,#12263f);box-shadow:0 1px 4px #0002}
+@media(max-width:600px){.gm span{display:none}.gm.on span{display:inline}}
+.galsort{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);font-weight:600}.galsort select{min-height:36px;border-radius:10px;font-size:13px}
+.gsqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.gsq{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:12px;overflow:hidden;background:#e5eaee;cursor:zoom-in}
+.gsq img{width:100%;height:100%;object-fit:cover;display:block}
+.gsq .mbadges{top:5px;right:5px}.gsq .mb{padding:2px 6px;font-size:10.5px}
+.gbig{display:grid;gap:16px;max-width:640px;margin:0 auto}
+.mitem.big{margin:0}.mitem.big .cap{font-size:14px;padding:12px 14px}
+.glists{display:grid;gap:8px}
+.glist{display:flex;gap:12px;align-items:stretch;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px;font:inherit;color:inherit;cursor:pointer}
+.glth{flex:0 0 92px;height:92px;border-radius:10px;overflow:hidden;background:#e5eaee}.glth img{width:100%;height:100%;object-fit:cover;display:block}
+.gltx{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.gltx b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gltx small{font-size:12.5px;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.glmeta{margin-top:auto;font-size:12px;color:var(--muted);font-weight:600}
+.gcats{display:grid;gap:16px}
+.gcat h4{margin:0 0 8px;font:500 19px var(--serif)}.gcat h4 span{font:600 12px var(--sans);color:var(--muted);background:var(--champwash,#fbf3e4);border-radius:999px;padding:2px 8px;vertical-align:middle}
+.gstrip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:thin}
+.gstrip .gsq{flex:0 0 132px;scroll-snap-align:start}
+@media(max-width:600px){.gm span,.gm.on span{display:none}.gm{padding:8px 11px}.galtools{flex-wrap:nowrap}.galsort{font-size:0;gap:0}.galsort select{font-size:13px;max-width:150px}}
+@media(max-width:600px){.galtools{flex-wrap:wrap!important}.galmodes{width:100%;box-sizing:border-box}.gm{flex:1;justify-content:center}.galsort{font-size:13px!important;gap:6px!important;margin-left:auto}.galsort select{max-width:none}}
 </style>
 </head>
 <body>
@@ -2822,7 +2848,7 @@ function renderInspo(){
   $('inspoChips').innerHTML=['Todas',...(nfav?['❤ Favoritas']:[]),...INSPO_CATS.filter(c=>counts[c])].map(c=>`<button class="chip ${c===inspoCat?'on':''}" data-act="inspoCat" data-v="${c}">${c} <em>${c==='Todas'?db.inspo.length:c==='❤ Favoritas'?nfav:counts[c]}</em></button>`).join('');
   if(inspoCat!=='Todas'&&!(inspoCat==='❤ Favoritas'?nfav:counts[inspoCat]))inspoCat='Todas';
   const list=inspoList();
-  $('mason').innerHTML=list.length?`<div class="mason">${list.map(i=>`<button type="button" class="mitem" data-act="openInspo" data-id="${i.id}"><img data-img="${i.id}" alt="${esc(i.note||i.cat)}" style="aspect-ratio:${i.w||4}/${i.h||3}">${(i.notes||[]).length||(i.fav||[]).length?`<span class="mbadges">${(i.fav||[]).length?`<span class="mb fav">${ic('heart')}${(i.fav||[]).length}</span>`:''}${(i.notes||[]).length?`<span class="mb">💬 ${(i.notes||[]).length}</span>`:''}</span>`:''}<span class="cap"><span class="tag">${esc(i.cat)}</span>${i.note?`<br>${esc(i.note)}`:''}${(i.notes||[]).length?`<span class="mlast">“${esc((i.notes[i.notes.length-1].t||'').slice(0,70))}”</span>`:''}</span></button>`).join('')}</div>`:`<div class="drop-zone">${ic('image')}<p style="margin:8px 0 12px">Suban fotos de vestidos, flores, decoración o lugares que les gusten. Se guardan en este navegador.</p><span class="btn primary filebtn">${ic('upload')}Subir fotos<input type="file" accept="image/*" multiple data-chg="inspoUpload" aria-label="Subir fotos"></span></div>`;
+  $('mason').innerHTML=list.length?galToolbar()+galHTML(list):`<div class="drop-zone">${ic('image')}<p style="margin:8px 0 12px">Suban fotos de vestidos, flores, decoración o lugares que les gusten. Se guardan en este navegador.</p><span class="btn primary filebtn">${ic('upload')}Subir fotos<input type="file" accept="image/*" multiple data-chg="inspoUpload" aria-label="Subir fotos"></span></div>`;
   if(view==='inspo')hydrateImgs($('mason'));
   if(typeof foldApply==='function')foldApply();if(document.getElementById('lbx')&&typeof lbxRender==='function')lbxRender();
 }
@@ -4394,7 +4420,8 @@ function foldSums(){const sum=(k,html)=>{const p=document.querySelector(`.fold[d
 /* ---- Visor de fotos ---- */
 const LBX={ids:[],i:0,pin:null,pinMode:false,hi:null};
 function inspoList(){return db.inspo.filter(i=>inspoCat==='Todas'||(inspoCat==='❤ Favoritas'?(i.fav||[]).length:i.cat===inspoCat)).slice().reverse()}
-function inspoView(id){LBX.ids=inspoList().map(i=>i.id);LBX.i=Math.max(0,LBX.ids.indexOf(id));if(LBX.ids.indexOf(id)<0){LBX.ids=[id];LBX.i=0}LBX.pin=null;LBX.pinMode=false;LBX.hi=null;lbxRender(true)}
+function inspoViewList(){return typeof galSorted==='function'?galSorted(inspoList()):inspoList()}
+function inspoView(id){LBX.ids=(galMode()==='categorias'?INSPO_CATS.flatMap(c=>inspoViewList().filter(i=>i.cat===c)):inspoViewList()).map(i=>i.id);LBX.i=Math.max(0,LBX.ids.indexOf(id));if(LBX.ids.indexOf(id)<0){LBX.ids=[id];LBX.i=0}LBX.pin=null;LBX.pinMode=false;LBX.hi=null;lbxRender(true)}
 const lbxCur=()=>db.inspo.find(i=>i.id===LBX.ids[LBX.i]);
 function lbxRender(first){const it=lbxCur();if(!it)return lbxClose();let el=document.getElementById('lbx');const ro=isViewer(),me=meId();
   if(!el){el=document.createElement('div');el.id='lbx';el.className='lbx';el.setAttribute('role','dialog');el.setAttribute('aria-label','Foto de inspiración');document.body.appendChild(el);document.documentElement.classList.add('lbxopen');requestAnimationFrame(()=>el.classList.add('in'));lbxKeys(true)}
@@ -4425,6 +4452,27 @@ function lbxHi(id){LBX.hi=LBX.hi===id?null:id;lbxRender();const li=document.quer
 function lbxFav(){const it=lbxCur(),me=meId();if(!it)return;act(()=>{it.fav=it.fav||[];it.fav=it.fav.includes(me)?it.fav.filter(u=>u!==me):[...it.fav,me]},'');lbxRender()}
 function lbxNoteDel(id){const it=lbxCur();if(!it)return;act(()=>{it.notes=(it.notes||[]).filter(n=>n.id!==id)},'Nota borrada',{undo:true});lbxRender()}
 function lbxDel(){const it=lbxCur();if(!it)return;confirmBox('Eliminar foto','¿Eliminar esta foto y sus notas?','Eliminar',()=>{act(()=>{db.inspo=db.inspo.filter(x=>x!==it)},'Foto eliminada',{undo:true});LBX.ids=LBX.ids.filter(x=>x!==it.id);if(!LBX.ids.length)return lbxClose();LBX.i=Math.min(LBX.i,LBX.ids.length-1);lbxRender()})}
+
+/* Formas de ver la galería */
+const GAL_MODES=[['mosaico','Mosaico','grid'],['cuadros','Cuadrícula','grid'],['grande','Grande','image'],['lista','Lista','list'],['categorias','Por categoría','tag']];
+const GAL_SORTS=[['recientes','Más recientes'],['antiguas','Más antiguas'],['notas','Con más notas'],['favoritas','Favoritas primero']];
+const galMode=()=>lsGet('al_galmode')||'mosaico',galSort=()=>lsGet('al_galsort')||'recientes';
+function galSorted(list){const L=list.slice(),s=galSort(),nn=i=>(i.notes||[]).length,nf=i=>(i.fav||[]).length;
+  if(s==='antiguas')L.reverse();else if(s==='notas')L.sort((a,b)=>nn(b)-nn(a));else if(s==='favoritas')L.sort((a,b)=>nf(b)-nf(a));return L}
+function galToolbar(){const m=galMode();return`<div class="galtools"><div class="galmodes" role="radiogroup" aria-label="Cómo ver la galería">${GAL_MODES.map(([k,l])=>`<button type="button" role="radio" aria-checked="${k===m}" class="gm${k===m?' on':''}" data-act="galMode" data-v="${k}" aria-label="${l}" title="${l}">${galIcon(k)}<span>${l}</span></button>`).join('')}</div>
+  <label class="galsort">Orden <select data-chg="galSort" aria-label="Ordenar fotos">${GAL_SORTS.map(([k,l])=>`<option value="${k}" ${k===galSort()?'selected':''}>${l}</option>`).join('')}</select></label></div>`}
+function galIcon(k){const P={mosaico:'<rect x="3" y="3" width="8" height="11" rx="2"/><rect x="13" y="3" width="8" height="7" rx="2"/><rect x="3" y="16" width="8" height="5" rx="2"/><rect x="13" y="12" width="8" height="9" rx="2"/>',cuadros:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',grande:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M3 19h18"/>',lista:'<rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><path d="M12 6h9M12 9h6M12 16h9M12 19h6"/>',categorias:'<path d="M3 7h7l2 2h9v10H3z"/>'};return`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`}
+function galBadges(i){const nf=(i.fav||[]).length,nn=(i.notes||[]).length;return nf||nn?`<span class="mbadges">${nf?`<span class="mb fav">${ic('heart')}${nf}</span>`:''}${nn?`<span class="mb">💬 ${nn}</span>`:''}</span>`:''}
+function galCard(i,mode){const last=(i.notes||[]).length?i.notes[i.notes.length-1]:null,img=`<img data-img="${i.id}" alt="${esc(i.note||i.cat)}" loading="lazy" ${mode==='mosaico'||mode==='grande'?`style="aspect-ratio:${i.w||4}/${i.h||3}"`:''}>`;
+  if(mode==='cuadros')return`<button type="button" class="gsq" data-act="openInspo" data-id="${i.id}" aria-label="${esc(i.note||i.cat)}">${img}${galBadges(i)}</button>`;
+  if(mode==='lista')return`<button type="button" class="glist" data-act="openInspo" data-id="${i.id}"><span class="glth">${img}</span><span class="gltx"><span class="tag">${esc(i.cat)}</span><b>${esc(i.note||'Sin descripción')}</b>${last?`<small>💬 ${esc((AUTHP[last.u]||{}).name||'')}: “${esc(last.t.slice(0,90))}”</small>`:'<small class="muted">Sin notas todavía</small>'}<span class="glmeta">${(i.fav||[]).length?`❤ ${(i.fav||[]).length} · `:''}${plural((i.notes||[]).length,'nota','notas')}</span></span></button>`;
+  return`<button type="button" class="mitem${mode==='grande'?' big':''}" data-act="openInspo" data-id="${i.id}">${img}${galBadges(i)}<span class="cap"><span class="tag">${esc(i.cat)}</span>${i.note?`<br>${esc(i.note)}`:''}${last?`<span class="mlast">“${esc(last.t.slice(0,mode==='grande'?160:70))}”</span>`:''}</span></button>`}
+function galHTML(list){const m=galMode(),L=galSorted(list);
+  if(m==='categorias'){const groups=INSPO_CATS.map(c=>[c,L.filter(i=>i.cat===c)]).filter(g=>g[1].length);return`<div class="gcats">${groups.map(([c,xs])=>`<section class="gcat"><h4>${esc(c)} <span>${xs.length}</span></h4><div class="gstrip">${xs.map(i=>galCard(i,'cuadros')).join('')}</div></section>`).join('')}</div>`}
+  if(m==='cuadros')return`<div class="gsqs">${L.map(i=>galCard(i,m)).join('')}</div>`;
+  if(m==='lista')return`<div class="glists">${L.map(i=>galCard(i,m)).join('')}</div>`;
+  if(m==='grande')return`<div class="gbig">${L.map(i=>galCard(i,m)).join('')}</div>`;
+  return`<div class="mason">${L.map(i=>galCard(i,m)).join('')}</div>`}
 
 /* ================= Diseñador: dibujo de mesas ================= */
 let planColor='deco',lastTheme='clasica';
@@ -4862,7 +4910,7 @@ const A={
   editTL:a=>tlModal(+a.dataset.id),
   delTL:a=>{const t=byId(db.timeline,a);if(!t)return;$('modal').close();act(()=>{db.timeline=db.timeline.filter(x=>x!==t)},`Eliminaste "${t.name}"`,{undo:true})},
   tlTemplate:()=>act(()=>{TL_TEMPLATE.forEach(([time,dur,name])=>db.timeline.push({id:uid(),time,dur,name,owner:'',note:''}))},'Horario sugerido agregado. Ajústenlo a su gusto.',{undo:true}),
-  inspoCat:a=>{inspoCat=a.dataset.v;renderInspo()},openInspo:a=>inspoView(+a.dataset.id),foldToggle:a=>{const k=a.dataset.k;foldSet(k,!foldState()[k])},foldPick:a=>{const k=a.dataset.k;foldSet(k,!foldState()[k])},foldAll:a=>{const v=a.dataset.v==='1';lsSet('al_fold',JSON.stringify(Object.fromEntries(FOLD_NAMES.map(([k])=>[k,v?1:0]))));foldApply()},lbxClose:()=>lbxClose(),lbxPrev:()=>lbxGo(-1),lbxNext:()=>lbxGo(1),lbxFav:()=>lbxFav(),lbxHi:a=>lbxHi(a.dataset.id),lbxNoteDel:a=>lbxNoteDel(a.dataset.id),lbxDel:()=>lbxDel(),lbxPinMode:()=>{if(LBX.pin){LBX.pin=null;LBX.pinMode=false}else LBX.pinMode=!LBX.pinMode;lbxRender()},
+  inspoCat:a=>{inspoCat=a.dataset.v;renderInspo()},openInspo:a=>inspoView(+a.dataset.id),foldToggle:a=>{const k=a.dataset.k;foldSet(k,!foldState()[k])},foldPick:a=>{const k=a.dataset.k;foldSet(k,!foldState()[k])},foldAll:a=>{const v=a.dataset.v==='1';lsSet('al_fold',JSON.stringify(Object.fromEntries(FOLD_NAMES.map(([k])=>[k,v?1:0]))));foldApply()},galMode:a=>{lsSet('al_galmode',a.dataset.v);renderInspo()},lbxClose:()=>lbxClose(),lbxPrev:()=>lbxGo(-1),lbxNext:()=>lbxGo(1),lbxFav:()=>lbxFav(),lbxHi:a=>lbxHi(a.dataset.id),lbxNoteDel:a=>lbxNoteDel(a.dataset.id),lbxDel:()=>lbxDel(),lbxPinMode:()=>{if(LBX.pin){LBX.pin=null;LBX.pinMode=false}else LBX.pinMode=!LBX.pinMode;lbxRender()},
   delInspo:a=>{const it=byId(db.inspo,a);if(!it)return;$('modal').close();act(()=>{db.inspo=db.inspo.filter(x=>x!==it)},'Foto eliminada',{undo:true})},
   palAdd:()=>act(()=>{db.details.palette.push({hex:'#d8c3a5',name:'Nuevo color'})}),
   palDel:a=>{const i=+a.dataset.i;act(()=>{db.details.palette.splice(i,1)},'Color quitado',{undo:true})}
@@ -4887,6 +4935,7 @@ const C={
   iH:i=>{const e=selItem();if(e)act(()=>{e.h=clamp(+i.value||e.h,20,700)})},
   bStatus:i=>{const b=db.budgets.find(x=>x.id===+i.dataset.id);if(b)act(()=>{b.status=i.value})},
   vnStatus:i=>{const v=db.venues.find(x=>x.id===+i.dataset.id);if(!v)return;act(()=>{if(i.value==='Elegido'){db.venues.forEach(o=>{if(o!==v&&o.status==='Elegido')o.status='Favorito'});venueCommit(v)}v.status=i.value},i.value==='Elegido'?'':null);fillDetails();if(i.value==='Elegido')venueChosenToast(v)},
+  galSort:i=>{lsSet('al_galsort',i.value);renderInspo()},
   palHex:i=>{const p=db.details.palette[+i.dataset.i];if(p)act(()=>{p.hex=i.value})},
   palName:i=>{const p=db.details.palette[+i.dataset.i];if(p&&i.value.trim())act(()=>{p.name=i.value.trim()})},
   inspoUpload:i=>inspoUpload(i),restore:i=>restore(i)
