@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261219231746";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261219233716";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -3684,7 +3684,7 @@ const cd=c=>CH.data[c]||(CH.data[c]={msgs:[],reads:{},last:0});
 function chatUnread(){return CH.sum.reduce((s,x)=>s+(x.c===CH.conv&&view==='chat'&&CH.open?0:x.unread||0),0)}
 function chatBadge(){const n=chatUnread();document.querySelectorAll('[data-b="chat"]').forEach(b=>{b.textContent=n||'';b.classList.toggle('bad',n>0)});document.querySelectorAll('.chatbtn').forEach(b=>b.classList.toggle('has',n>0))}
 function chatSave(c){try{localStorage.setItem('al_chat_'+meId()+'_'+c,JSON.stringify(cd(c).msgs.slice(-200)))}catch(e){}}
-async function chatSummary(){if(!chatOn())return;try{const{status,j}=await capi('?op=chats');if(status===200){const prev={};CH.sum.forEach(s=>prev[s.c]=s.unread||0);const first=!CH.sumLoaded;CH.sumLoaded=true;CH.sum=j.convs||[];if(typeof callSigAt==='function')callSigAt(j.sigAt);Object.keys(CGRP).forEach(k=>delete CGRP[k]);CH.sum.forEach(s=>{if(s.group){CGRP[s.c]=s.group;CONVS[s.c]=s.members}});
+async function chatSummary(){if(!chatOn())return;try{const{status,j}=await capi('?op=chats');if(status===200){const prev={};CH.sum.forEach(s=>prev[s.c]=s.unread||0);const first=!CH.sumLoaded;CH.sumLoaded=true;CH.sum=j.convs||[];CH.rt=!!j.rt;if(typeof callSigAt==='function')callSigAt(j.sigAt);Object.keys(CGRP).forEach(k=>delete CGRP[k]);CH.sum.forEach(s=>{if(s.group){CGRP[s.c]=s.group;CONVS[s.c]=s.members}});
     if(!first)CH.sum.forEach(s=>{if((s.unread||0)>(prev[s.c]||0)&&s.last&&s.last.u!==meId()&&!(view==='chat'&&CH.open&&CH.conv===s.c))chatBanner(s.c,s.last)});appBadge();const sig=JSON.stringify(j.avv||{});if(sig!==lsGet('al_avv')){lsSet('al_avv',sig);await avLoad();if(view==='chat'){renderChat()}}chatBadge();if(view==='chat'&&!CH.open)renderChat()}}catch(e){}}
 async function chatPoll(){if(!chatOn()||CH.busy)return;CH.busy=true;const c=CH.conv,D=cd(c);
   try{const{status,j}=await capi('?op=chat&c='+c+'&after='+D.last);if(status===200){const add=j.messages||[];if(add.length){const ids=new Set(D.msgs.map(m=>m.id));add.forEach(m=>{if(!ids.has(m.id))D.msgs.push(m)});D.msgs.sort((a,b)=>a.at-b.at);D.last=D.msgs[D.msgs.length-1].at;chatSave(c)}
@@ -3695,8 +3695,12 @@ function chatDing(){try{const A=window.AudioContext||window.webkitAudioContext;i
 function chatBanner(c,m){if(document.hidden)return;let b=document.getElementById('chatBanner');if(b)b.remove();b=document.createElement('button');b.type='button';b.id='chatBanner';b.className='cbanner';b.dataset.act='bannerOpen';b.dataset.v=c;
   const who=(AUTHP[m.u]||{}).name||'',isG=c==='grupo'||CGRP[c];b.innerHTML=`${convAv(c,'sm')}<span><b>${esc(isG?convName(c):who)}</b><small>${esc((isG?who+': ':'')+msgPreview(m,'x').replace(/^[^:]*: /,''))}</small></span>`;document.body.appendChild(b);requestAnimationFrame(()=>b.classList.add('in'));chatDing();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
   clearTimeout(CH.bt);CH.bt=setTimeout(()=>{b.classList.remove('in');setTimeout(()=>b.remove(),300)},4500)}
-function chatSchedule(){clearTimeout(CH.t);clearTimeout(CH.ts);if(!chatOn())return;const fast=view==='chat'&&!document.hidden;
-  if(fast&&CH.open)CH.t=setTimeout(chatPoll,5000);CH.ts=setTimeout(()=>{chatSummary().then(chatSchedule)},document.hidden?180000:fast?10000:15000)}
+function chatSchedule(){clearTimeout(CH.t);clearTimeout(CH.ts);if(!chatOn())return;const inChat=view==='chat'&&!document.hidden,rt=!!CH.rt;
+  /* Sin Redis se revisa poco para no gastar las lecturas gratis de Vercel; los avisos push traen los mensajes al instante */
+  const D=CH.open?cd(CH.conv):null,quiet=!D||!D.last||Date.now()-D.last>180000;
+  if(inChat&&CH.open)CH.t=setTimeout(chatPoll,rt?4000:(quiet?20000:8000));
+  if(document.hidden&&!rt)return;
+  CH.ts=setTimeout(()=>{chatSummary().then(chatSchedule)},document.hidden?180000:rt?(inChat?10000:20000):(inChat?(CH.open?120000:30000):90000))}
 async function chatMarkRead(){const c=CH.conv,D=cd(c),last=D.msgs.length?D.msgs[D.msgs.length-1].at:0;if(!last||(D.reads[meId()]||0)>=last)return;D.reads[meId()]=last;const s=CH.sum.find(x=>x.c===c);if(s)s.unread=0;chatBadge();try{await capi('?op=chat&c='+c,{method:'POST',body:JSON.stringify({read:last})})}catch(e){}}
 const chatTime=t=>new Date(t).toLocaleTimeString(LOCD(),{hour:'numeric',minute:'2-digit'});
 function chatDay(t){const d=new Date(t),n=new Date(),y=new Date(Date.now()-864e5),same=(a,b)=>a.toDateString()===b.toDateString();return same(d,n)?'Hoy':same(d,y)?'Ayer':d.toLocaleDateString(LOCD(),{weekday:'long',day:'numeric',month:'long'})}
@@ -4050,7 +4054,7 @@ function callSigAt(at){if(at&&at>CALL.lastAt){CALL.lastAt=at;sigPoll()}}
 async function sigPoll(){if(!chatOn()||CALL.polling)return;CALL.polling=true;try{const{status,j}=await capi('?op=sigpoll&after='+CALL.after);if(status===200){const ms=(j.msgs||[]).filter(m=>!CALL.seen.has(m.k)).sort((a,b)=>a.at-b.at);
     ms.forEach(m=>{if(m.t==='bye'&&m.from===undefined)return;if(m.t==='bye'&&!(CALL.c&&CALL.c.id===m.id))CALL.ended.add(m.id)});
     for(const m of ms){CALL.seen.add(m.k);try{await sigHandle(m,j.now)}catch(e){console.warn(e)}}CALL.after=Math.max(0,(j.now||Date.now())-6000)}}catch(e){}finally{CALL.polling=false}callLoop()}
-function callLoop(){clearTimeout(CALL.timer);const c=CALL.c;if(!c||c.state==='ended')return;const allOk=c.everLive&&Object.values(c.peers).every(p=>p.connectionState==='connected');CALL.timer=setTimeout(sigPoll,allOk?4000:1000)}
+function callLoop(){clearTimeout(CALL.timer);const c=CALL.c;if(!c||c.state==='ended')return;const allOk=c.everLive&&Object.values(c.peers).every(p=>p.connectionState==='connected');CALL.timer=setTimeout(sigPoll,allOk?(CH.rt?4000:15000):1000)}
 async function sigHandle(m,now){const c=CALL.c,me=meId();
   if(m.t==='ring'){if(now-m.at>45000||CALL.ended.has(m.id))return;if(c){if(c.id!==m.id)sigTo('busy',[m.from],{id:m.id});return}return callIncoming(m,now)}
   if(!c||c.id!==m.id||c.state==='ended')return;

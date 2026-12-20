@@ -1,6 +1,6 @@
 // Base de datos de la boda: un documento JSON guardado en Vercel Blob (privado).
 // Acceso protegido con la "clave de la boda" que Andrea y Leo crean desde la app.
-import { put, get, head, list, del } from '@vercel/blob';
+import { put as blobPut, get, head, list, del } from '@vercel/blob';
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import webpush from 'web-push';
 
@@ -18,6 +18,34 @@ async function readJSON(path) {
   const text = await new Response(r.stream).text();
   return { json: JSON.parse(text), etag: r.blob.etag, uploadedAt: r.blob.uploadedAt };
 }
+// Ahorro de lecturas: copia en memoria + (si está conectado) Upstash Redis para saber si algo cambió.
+const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
+const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
+const RT = !!(RURL && RTOK);
+async function R(...cmd) { const r = await fetch(RURL, { method: 'POST', headers: { Authorization: 'Bearer ' + RTOK }, body: JSON.stringify(cmd) }); if (!r.ok) throw new Error('redis ' + r.status); return (await r.json()).result; }
+async function RP(cmds) { const r = await fetch(RURL.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + RTOK }, body: JSON.stringify(cmds) }); if (!r.ok) throw new Error('redis ' + r.status); return (await r.json()).map(x => x.result); }
+const MEM = new Map();
+const cacheable = p => p.endsWith('.json') && !p.startsWith('boda/media/') && !p.startsWith('boda/backups/');
+async function put(path, body, opts) {
+  const r = await blobPut(path, body, opts);
+  if (cacheable(path)) {
+    const v = Date.now().toString(36) + randomBytes(3).toString('hex');
+    try { MEM.set(path, { v, at: Date.now(), val: { json: JSON.parse(body), etag: r && r.etag, uploadedAt: new Date().toISOString() } }); } catch (e) { MEM.delete(path); }
+    if (RT) await R('SET', 'v:' + path, v).catch(() => MEM.delete(path));
+  }
+  return r;
+}
+async function readMany(paths, ttl = 20000) {
+  let vers = null;
+  if (RT) { try { vers = await R('MGET', ...paths.map(p => 'v:' + p)); } catch (e) { vers = null; } }
+  return Promise.all(paths.map(async (p, i) => {
+    const m = MEM.get(p), now = Date.now();
+    if (vers) { const rv = vers[i] || '0'; if (m && m.v === rv) return m.val; const val = await readJSON(p).catch(() => null); MEM.set(p, { v: rv, at: now, val }); return val; }
+    if (m && now - m.at < ttl) return m.val;
+    const val = await readJSON(p).catch(() => null); MEM.set(p, { v: 't', at: now, val }); return val;
+  }));
+}
+const readCached = (p, ttl) => readMany([p], ttl).then(a => a[0]);
 const hashKey = (key, salt) => scryptSync(String(key), Buffer.from(salt, 'hex'), 32).toString('hex');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const send = (res, code, body) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(body)); };
@@ -95,6 +123,7 @@ export default async function handler(req, res) {
     const url = new URL(req.url, 'http://x');
     const op = url.searchParams.get('op');
 
+    if (req.method === 'GET' && op === 'status' && url.searchParams.get('rt')) return send(res, 200, { rt: RT });
     if (req.method === 'GET' && op === 'status') {
       const auth = await readJSON(AUTH).catch(() => null);
       return send(res, 200, { configured: !!auth });
@@ -161,7 +190,7 @@ export default async function handler(req, res) {
 
     // Espacio privado de cada persona (solo con su clave personal)
     const me = PEOPLE[req.headers['x-boda-user']] ? String(req.headers['x-boda-user']) : null;
-    if (req.method === 'GET' && op === 'avatars') { const r = await readJSON('boda/avatars.json').catch(() => null); return send(res, 200, { avatars: r ? r.json : {} }); }
+    if (req.method === 'GET' && op === 'avatars') { const r = await readCached('boda/avatars.json', 60000); return send(res, 200, { avatars: r ? r.json : {} }); }
     if (req.method === 'POST' && op === 'avatar') {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal.' });
       const { img } = await readBody(req);
@@ -176,9 +205,10 @@ export default async function handler(req, res) {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar el chat.' });
       const CONVS = { grupo: ['andrea', 'leo', 'planner'], 'andrea-leo': ['andrea', 'leo'], 'andrea-planner': ['andrea', 'planner'], 'leo-planner': ['leo', 'planner'] };
       const cpath = c => c === 'grupo' ? 'boda/chat.json' : `boda/chat-${c.replace(/[^a-z0-9-]/g, '')}.json`;
-      const GROUPS = (await readJSON('boda/groups.json').catch(() => null))?.json || {};
+      const GROUPS = Object.assign({}, (await readCached('boda/groups.json', 120000))?.json || {});
       for (const [gid, g] of Object.entries(GROUPS)) CONVS[gid] = g.members;
       const mineConvs = Object.keys(CONVS).filter(c => CONVS[c].includes(me));
+      if ((op === 'groupset' || op === 'groupdel') && req.method === 'POST') { const fresh = (await readJSON('boda/groups.json').catch(() => null))?.json || {}; Object.keys(GROUPS).forEach(k => { if (!fresh[k]) delete GROUPS[k]; }); Object.assign(GROUPS, fresh); }
       if (op === 'groupset' && req.method === 'POST') {
         const b = await readBody(req);
         const name = String(b.name || '').trim().slice(0, 40), emoji = String(b.emoji || '💬').slice(0, 8);
@@ -219,6 +249,11 @@ export default async function handler(req, res) {
         if (m.t === 'ring') { clean.kind = m.kind === 'video' ? 'video' : 'audio'; clean.members = [...new Set((m.members || []).filter(u => PEOPLE[u]))].slice(0, 6); clean.conv = String(m.conv || '').slice(0, 40); }
         if ((m.t === 'offer' || m.t === 'answer') && typeof m.sdp === 'string' && m.sdp.length < 60000) clean.sdp = m.sdp;
         if ((m.t === 'offer' || m.t === 'answer') && !clean.sdp) return send(res, 400, { error: 'Falta la conexión.' });
+        if (RT) {
+          await RP(to.flatMap(u => [['RPUSH', 'sig:' + u, JSON.stringify(clean)], ['LTRIM', 'sig:' + u, '-40', '-1'], ['EXPIRE', 'sig:' + u, '120'], ['SET', 'sigat:' + u, String(now), 'EX', '120']]));
+          if (m.t === 'ring') await notifyCall(to, me, clean).catch(() => {});
+          return send(res, 200, { ok: true, at: now });
+        }
         await Promise.all(to.map(async u => {
           for (let i = 0; i < 3; i++) {
             try {
@@ -234,8 +269,10 @@ export default async function handler(req, res) {
       }
       if (op === 'sigpoll') {
         const after = +url.searchParams.get('after') || 0, now = Date.now();
-        const cur = (await readJSON(SIG(me)).catch(() => null))?.json || { msgs: [] };
-        return send(res, 200, { msgs: cur.msgs.filter(x => x.at >= after && now - x.at < 90000), now });
+        let msgs;
+        if (RT) msgs = ((await R('LRANGE', 'sig:' + me, '0', '-1').catch(() => [])) || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
+        else msgs = ((await readJSON(SIG(me)).catch(() => null))?.json || { msgs: [] }).msgs;
+        return send(res, 200, { msgs: msgs.filter(x => x.at >= after && now - x.at < 90000), now });
       }
       if (op === 'vapid') { const v = await vapidKeys(); return send(res, 200, { key: v.publicKey }); }
       if (op === 'pushsub' && req.method === 'POST') {
@@ -263,17 +300,20 @@ export default async function handler(req, res) {
       }
       if (op === 'chats') {
         const out = [];
-        for (const c of mineConvs) { const d = (await readJSON(cpath(c)).catch(() => null))?.json || { messages: [] }; const r = (d.reads || {})[me] || 0; const last = d.messages[d.messages.length - 1] || null;
+        const all = await readMany([...mineConvs.map(cpath), 'boda/avatars.json'].concat(RT ? [] : [SIG(me)]), 45000);
+        for (const [i, c] of mineConvs.entries()) { const d = all[i]?.json || { messages: [] }; const r = (d.reads || {})[me] || 0; const last = d.messages[d.messages.length - 1] || null;
           out.push({ c, members: CONVS[c], last, unread: d.messages.filter(m => m.u !== me && m.at > r).length, group: GROUPS[c] ? { name: GROUPS[c].name, emoji: GROUPS[c].emoji, photo: GROUPS[c].photo, by: GROUPS[c].by } : null }); }
-        const av = (await readJSON('boda/avatars.json').catch(() => null))?.json || {};
+        const av = all[mineConvs.length]?.json || {};
         const avv = Object.fromEntries(Object.entries(av).map(([k, v]) => [k, String(v.length) + ':' + v.slice(-24)]));
-        const sg = (await readJSON(SIG(me)).catch(() => null))?.json || { msgs: [] }, sigAt = sg.msgs.filter(x => Date.now() - x.at < 90000).reduce((a, x) => Math.max(a, x.at), 0);
-        return send(res, 200, { convs: out, avv, sigAt });
+        let sigAt = 0;
+        if (RT) sigAt = +(await R('GET', 'sigat:' + me).catch(() => 0)) || 0;
+        else { const sg = all[mineConvs.length + 1]?.json || { msgs: [] }; sigAt = sg.msgs.filter(x => Date.now() - x.at < 90000).reduce((a, x) => Math.max(a, x.at), 0); }
+        return send(res, 200, { convs: out, avv, sigAt, rt: RT });
       }
       const c = url.searchParams.get('c') || 'grupo';
       if (!CONVS[c] || !CONVS[c].includes(me)) return send(res, 403, { error: 'No hacen parte de este chat.' });
       const CH = cpath(c);
-      const cur = (await readJSON(CH).catch(() => null))?.json || { messages: [] };
+      const cur = (req.method === 'GET' ? await readCached(CH, 8000) : await readJSON(CH).catch(() => null))?.json || { messages: [] };
       if (req.method === 'GET') { const after = +url.searchParams.get('after') || 0; return send(res, 200, { messages: cur.messages.filter(m => m.at > after), reads: cur.reads || {} }); }
       if (req.method === 'POST') {
         const b = await readBody(req);
@@ -354,7 +394,7 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true, deleted: urls.length });
     }
 
-    const cur = await readJSON(DATA);
+    const cur = req.method === 'GET' && (op === 'head' || !op) ? await readCached(DATA, 30000) : await readJSON(DATA);
     const rev = cur ? String(cur.json.rev || 1) : null;
     if (req.method === 'GET' && op === 'head') return send(res, 200, { etag: rev, savedAt: cur ? cur.json.savedAt || cur.uploadedAt : null });
     if (req.method === 'GET' && op === 'backups') {
