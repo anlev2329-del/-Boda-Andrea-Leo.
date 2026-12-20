@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261219193907";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261219194038";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -3223,9 +3223,9 @@ function authInit(){if(loginNeeded()){renderLogin();loginLoad();return true}rend
 /* Foto de perfil */
 function avatars(){try{return JSON.parse(lsGet('al_avatars')||'{}')}catch(e){return{}}}
 function avStyle(id){const a=avatars()[id];return a?`background-image:url(${a});`:''}
-async function avLoad(){try{const{status,j}=await capi('?op=avatars');if(status===200){lsSet('al_avatars',JSON.stringify(j.avatars||{}));renderMe()}}catch(e){}}
+async function avLoad(){try{const{status,j}=await capi('?op=avatars');if(status===200){lsSet('al_avatars',JSON.stringify(j.avatars||{}));renderMe();if(typeof view!=='undefined'&&view==='chat'&&typeof renderChat==='function')renderChat()}}catch(e){}}
 function avPick(){let inp=document.getElementById('avInput');if(inp)inp.remove();inp=document.createElement('input');inp.id='avInput';inp.type='file';inp.accept='image/*';inp.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(inp);inp.onchange=async()=>{const f=inp.files[0];if(!f)return;toast('Subiendo foto…');
-  try{const sq=await avSquare(f);const{status,j}=await capi('?op=avatar',{method:'POST',body:JSON.stringify({img:sq})});if(status!==200)throw new Error(j.error);const av=avatars();av[meId()]=sq;lsSet('al_avatars',JSON.stringify(av));renderMe();toast('Foto de perfil actualizada')}catch(e){toast(e&&e.message?e.message:'No se pudo subir la foto. Intenten con otra foto.')}finally{inp.remove()}};inp.click()}
+  try{const sq=await avSquare(f);const{status,j}=await capi('?op=avatar',{method:'POST',body:JSON.stringify({img:sq})});if(status!==200)throw new Error(j.error);const av=avatars();av[meId()]=sq;lsSet('al_avatars',JSON.stringify(av));renderMe();if(view==='chat')renderChat();lsSet('al_avv','');toast('Foto de perfil actualizada')}catch(e){toast(e&&e.message?e.message:'No se pudo subir la foto. Intenten con otra foto.')}finally{inp.remove()}};inp.click()}
 async function avSquare(file){if(window.createImageBitmap){try{const bm=await createImageBitmap(file),s=Math.min(bm.width,bm.height),c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(bm,(bm.width-s)/2,(bm.height-s)/2,s,s,0,0,320,320);return c.toDataURL('image/jpeg',.82)}catch(e){}}return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,320,320);res(c.toDataURL('image/jpeg',.82))};im.src=fr.result};fr.readAsDataURL(file)})}
 async function avDel(){try{await capi('?op=avatar',{method:'POST',body:JSON.stringify({img:''})});const av=avatars();delete av[meId()];lsSet('al_avatars',JSON.stringify(av));renderMe();toast('Foto quitada')}catch(e){}}
 
@@ -3425,7 +3425,7 @@ const cd=c=>CH.data[c]||(CH.data[c]={msgs:[],reads:{},last:0});
 function chatUnread(){return CH.sum.reduce((s,x)=>s+(x.c===CH.conv&&view==='chat'&&CH.open?0:x.unread||0),0)}
 function chatBadge(){const n=chatUnread();document.querySelectorAll('[data-b="chat"]').forEach(b=>{b.textContent=n||'';b.classList.toggle('bad',n>0)});document.querySelectorAll('.chatbtn').forEach(b=>b.classList.toggle('has',n>0))}
 function chatSave(c){try{localStorage.setItem('al_chat_'+meId()+'_'+c,JSON.stringify(cd(c).msgs.slice(-200)))}catch(e){}}
-async function chatSummary(){if(!chatOn())return;try{const{status,j}=await capi('?op=chats');if(status===200){CH.sum=j.convs||[];chatBadge();if(view==='chat'&&!CH.open)renderChat()}}catch(e){}}
+async function chatSummary(){if(!chatOn())return;try{const{status,j}=await capi('?op=chats');if(status===200){CH.sum=j.convs||[];const sig=JSON.stringify(j.avv||{});if(sig!==lsGet('al_avv')){lsSet('al_avv',sig);await avLoad();if(view==='chat'){renderChat()}}chatBadge();if(view==='chat'&&!CH.open)renderChat()}}catch(e){}}
 async function chatPoll(){if(!chatOn()||CH.busy)return;CH.busy=true;const c=CH.conv,D=cd(c);
   try{const{status,j}=await capi('?op=chat&c='+c+'&after='+D.last);if(status===200){const add=j.messages||[];if(add.length){const ids=new Set(D.msgs.map(m=>m.id));add.forEach(m=>{if(!ids.has(m.id))D.msgs.push(m)});D.msgs.sort((a,b)=>a.at-b.at);D.last=D.msgs[D.msgs.length-1].at;chatSave(c)}
     D.reads=j.reads||D.reads;CH.err='';if(view==='chat'&&CH.open&&CH.conv===c){renderConv(add.length>0);if(add.some(m=>m.u!==meId()))chatMarkRead()}}}catch(e){CH.err='Sin conexión'}

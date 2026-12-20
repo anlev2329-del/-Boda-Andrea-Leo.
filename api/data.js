@@ -189,7 +189,9 @@ export default async function handler(req, res) {
         const out = [];
         for (const c of mineConvs) { const d = (await readJSON(cpath(c)).catch(() => null))?.json || { messages: [] }; const r = (d.reads || {})[me] || 0; const last = d.messages[d.messages.length - 1] || null;
           out.push({ c, members: CONVS[c], last, unread: d.messages.filter(m => m.u !== me && m.at > r).length }); }
-        return send(res, 200, { convs: out });
+        const av = (await readJSON('boda/avatars.json').catch(() => null))?.json || {};
+        const avv = Object.fromEntries(Object.entries(av).map(([k, v]) => [k, String(v.length) + ':' + v.slice(-24)]));
+        return send(res, 200, { convs: out, avv });
       }
       const c = url.searchParams.get('c') || 'grupo';
       if (!CONVS[c] || !CONVS[c].includes(me)) return send(res, 403, { error: 'No hacen parte de este chat.' });
