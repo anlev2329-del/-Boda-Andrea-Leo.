@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261220095305";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261220100042";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -1874,6 +1874,12 @@ img.stk{width:100%;height:auto;display:block;aspect-ratio:1}
 @media(max-width:430px){.chead{gap:6px!important}.chead>.icon-btn{width:36px;height:36px}.chead .cav.md{width:38px;height:38px}}
 #chat,.chatwrap,.cpane,.cconv{max-width:100%;min-width:0}
 .chatwrap>*,.chatpane,.chatpane>.chat{min-width:0!important;max-width:100%}.chatpane{overflow:hidden}
+/* Nunca desplazar la app hacia los lados (iPhone) */
+html,body{max-width:100%;overflow-x:hidden}
+.app,.main,.view{max-width:100vw;overflow-x:clip}
+#chat,#chatBody,.chatwrap,.chatpane,.chat,.chead,.cconv{max-width:100%;min-width:0;box-sizing:border-box}
+.chat{display:flex;flex-direction:column;width:100%}
+.chead>*{min-width:0}
 </style>
 </head>
 <body>
