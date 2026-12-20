@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261220085616";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261220090100";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -2447,6 +2447,10 @@ function sndLoud(on){try{if(navigator.audioSession)navigator.audioSession.type=o
 ['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,()=>{const c=sndCtx();if(c&&!SND.ok){try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0);SND.ok=true}catch(e){}}},{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)SND.ok=false});
 
+/* Sonido del teléfono: si hay permiso, se muestra una notificación del sistema (suena con el tono de notificaciones del teléfono) */
+const sysCan=()=>typeof Notification!=='undefined'&&Notification.permission==='granted'&&'serviceWorker' in navigator;
+async function sysNotify(title,body,tag,url,opt={}){if(!sysCan())return false;try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,Object.assign({body:body||'',icon:'/img/icon-192.png',badge:'/img/icon-192.png',tag:tag||'al',renotify:true,silent:false,vibrate:[200,100,200],data:{url:url||'/'}},opt));return true}catch(e){return false}}
+
 /* ================= Cálculos compartidos ================= */
 function stats(){
   const sum=a=>a.reduce((s,g)=>s+party(g),0);
@@ -3748,12 +3752,12 @@ async function chatSummary(){if(!chatOn())return;try{const{status,j}=await capi(
     if(!first)CH.sum.forEach(s=>{if((s.unread||0)>(prev[s.c]||0)&&s.last&&s.last.u!==meId()&&!(view==='chat'&&CH.open&&CH.conv===s.c))chatBanner(s.c,s.last)});appBadge();const sig=JSON.stringify(j.avv||{});if(sig!==lsGet('al_avv')){lsSet('al_avv',sig);await avLoad();if(view==='chat'){renderChat()}}chatBadge();if(view==='chat'&&!CH.open)renderChat()}}catch(e){}}
 async function chatPoll(){if(!chatOn()||CH.busy)return;CH.busy=true;const c=CH.conv,D=cd(c);const prevLast=D.last;
   try{const{status,j}=await capi('?op=chat&c='+c+'&after='+D.last);if(status===200){const add=j.messages||[];if(add.length){const ids=new Set(D.msgs.map(m=>m.id));add.forEach(m=>{if(!ids.has(m.id))D.msgs.push(m)});D.msgs.sort((a,b)=>a.at-b.at);D.last=D.msgs[D.msgs.length-1].at;chatSave(c)}
-    D.reads=j.reads||D.reads;CH.err='';if(view==='chat'&&CH.open&&CH.conv===c){renderConv(add.length>0);if(add.some(m=>m.u!==meId())){chatMarkRead();if(prevLast&&!document.hidden){chatDing();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}}}}catch(e){CH.err='Sin conexión'}
+    D.reads=j.reads||D.reads;CH.err='';if(view==='chat'&&CH.open&&CH.conv===c){renderConv(add.length>0);if(add.some(m=>m.u!==meId())){chatMarkRead();if(prevLast&&!document.hidden){const nm=add.filter(m=>m.u!==meId()).pop();if(pushState()==='on'){}else if(!sysCan())chatDing();else if(nm)sysNotify((AUTHP[nm.u]||{}).name||'Boda',msgPreview(nm,'x').replace(/^[^:]*: /,''),'chat-'+c,'/#/chat');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}}}}catch(e){CH.err='Sin conexión'}
   CH.busy=false;chatSchedule()}
 function appBadge(){const n=CH.sum.reduce((a,s)=>a+(s.unread||0),0);try{if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}}
 function chatDing(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=sndCtx();if(!c)return;const t=c.currentTime;[[880,0],[1320,.12]].forEach(([f,dl])=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+dl);g.gain.linearRampToValueAtTime(.12,t+dl+.02);g.gain.exponentialRampToValueAtTime(.001,t+dl+.35);o.connect(g).connect(c.destination);o.start(t+dl);o.stop(t+dl+.4)})}catch(e){}}
 function chatBanner(c,m){if(document.hidden)return;let b=document.getElementById('chatBanner');if(b)b.remove();b=document.createElement('button');b.type='button';b.id='chatBanner';b.className='cbanner';b.dataset.act='bannerOpen';b.dataset.v=c;
-  const who=(AUTHP[m.u]||{}).name||'',isG=c==='grupo'||CGRP[c];b.innerHTML=`${convAv(c,'sm')}<span><b>${esc(isG?convName(c):who)}</b><small>${esc((isG?who+': ':'')+msgPreview(m,'x').replace(/^[^:]*: /,''))}</small></span>`;document.body.appendChild(b);requestAnimationFrame(()=>b.classList.add('in'));chatDing();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+  const who=(AUTHP[m.u]||{}).name||'',isG=c==='grupo'||CGRP[c];b.innerHTML=`${convAv(c,'sm')}<span><b>${esc(isG?convName(c):who)}</b><small>${esc((isG?who+': ':'')+msgPreview(m,'x').replace(/^[^:]*: /,''))}</small></span>`;document.body.appendChild(b);requestAnimationFrame(()=>b.classList.add('in'));if(pushState()!=='on'){if(sysCan())sysNotify(isG?convName(c):who,msgPreview(m,'x').replace(/^[^:]*: /,''),'chat-'+c,'/#/chat');else chatDing()}try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
   clearTimeout(CH.bt);CH.bt=setTimeout(()=>{b.classList.remove('in');setTimeout(()=>b.remove(),300)},4500)}
 function chatSchedule(){clearTimeout(CH.t);clearTimeout(CH.ts);if(!chatOn())return;const inChat=view==='chat'&&!document.hidden,rt=!!CH.rt;
   /* Sin Redis se revisa poco para no gastar las lecturas gratis de Vercel; los avisos push traen los mensajes al instante */
@@ -4267,7 +4271,8 @@ function alarmShow(x){let el=document.getElementById('remAlarm');if(el)el.remove
   el.innerHTML=`<div class="rabox"><div class="raring"><span class="raemo">${esc(emo)}</span></div><p class="rawhen">${esc(new Date(x.at).toLocaleTimeString(LOCD(),{hour:'numeric',minute:'2-digit',timeZone:'America/Bogota'}))}</p><h2>${esc(t)}</h2>${x.b?`<p class="rabody">${esc(x.b)}</p>`:''}
     <div class="rabtns"><button type="button" class="btn" data-act="alarmSnooze">${ic('clock')}Posponer 10 min</button><button type="button" class="btn primary" data-act="alarmDone">${ic('check')}Listo</button></div>${x.u&&x.u!=='/#/calendar'?`<button type="button" class="ralink" data-act="alarmGo">Ver en la app</button>`:''}</div>`;
   document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('in'));alarmSound(true);clearTimeout(ALARM.timer);ALARM.timer=setTimeout(()=>alarmSound(false),60000)}
-function alarmSound(on){clearInterval(ALARM.tone);ALARM.tone=0;try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}sndLoud(on);if(!on)return;const A=window.AudioContext||window.webkitAudioContext;
+function alarmSound(on){clearInterval(ALARM.tone);ALARM.tone=0;try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}sndLoud(on);if(!on)return;
+  if(sysCan()&&ALARM.cur){const x=ALARM.cur;let n=0;const fire=()=>{sysNotify(x.t,x.b,'alarm-'+x.k,x.u||'/#/calendar',{requireInteraction:true,vibrate:[700,300,700]});try{navigator.vibrate&&navigator.vibrate([600,250,600])}catch(e){}};fire();ALARM.tone=setInterval(()=>{if(++n>=4)return clearInterval(ALARM.tone);fire()},15000);return}const A=window.AudioContext||window.webkitAudioContext;
   const ring=()=>{try{if(A){const ac=sndCtx();if(!ac)throw 0;const t=ac.currentTime;[[784,0],[988,.16],[1175,.32],[1568,.48],[1175,.9],[1568,1.06]].forEach(([f,dl])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t+dl);g.gain.linearRampToValueAtTime(.2,t+dl+.02);g.gain.exponentialRampToValueAtTime(.001,t+dl+.45);o.connect(g);g.connect(ac.destination);o.start(t+dl);o.stop(t+dl+.5)})}navigator.vibrate&&navigator.vibrate([600,250,600])}catch(e){}};
   ring();ALARM.tone=setInterval(ring,2600)}
 function alarmClose(){alarmSound(false);clearTimeout(ALARM.timer);const el=document.getElementById('remAlarm');if(el){el.classList.remove('in');setTimeout(()=>el.remove(),220)}ALARM.cur=null;const n=ALARM.q.shift();if(n)setTimeout(()=>{ALARM.cur=n;alarmShow(n)},400)}
