@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261219190013";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261219190753";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -1444,6 +1444,13 @@ html.locked body>*:not(#login):not(dialog){visibility:hidden}
 .pinitem{border:1px solid var(--line);border-radius:16px;padding:10px;overflow:hidden;display:grid;gap:8px;justify-items:center}
 .pinhd{display:flex;align-items:center;gap:6px;width:100%}.pinhd b{flex:1}
 .pinitem span[class*=PIN_]{max-width:100%!important}
+@media(max-width:700px){
+  .hbar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "t t";row-gap:6px;padding:7px 0}
+  .hbar .lbl{grid-area:l;white-space:normal;overflow:visible}
+  .hbar .val{grid-area:v}
+  .hbar .track{grid-area:t}
+}
+.hbar .lbl{min-width:0}
 </style>
 </head>
 <body>
