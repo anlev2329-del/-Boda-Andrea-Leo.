@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261219190753";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261219190935";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -1451,6 +1451,11 @@ html.locked body>*:not(#login):not(dialog){visibility:hidden}
   .hbar .track{grid-area:t}
 }
 .hbar .lbl{min-width:0}
+/* Base azul para la barra de estado de iOS; el fondo claro va en una capa */
+html{background:#0b1a2d!important}
+body{background:#0b1a2d!important;position:relative;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:var(--bg);z-index:-1;pointer-events:none}
+html.locked body::after{background:#0b1a2d}
 </style>
 </head>
 <body>
