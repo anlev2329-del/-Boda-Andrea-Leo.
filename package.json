@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@vercel/blob": "^3.0.0"
+    "@vercel/blob": "^3.0.0",
+    "web-push": "^3.6.7"
   }
 }

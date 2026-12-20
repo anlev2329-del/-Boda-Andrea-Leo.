@@ -2,6 +2,7 @@
 // Acceso protegido con la "clave de la boda" que Andrea y Leo crean desde la app.
 import { put, get, head, list, del } from '@vercel/blob';
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
+import webpush from 'web-push';
 
 const DATA = 'boda/data.json';
 const AUTH = 'boda/auth.json';
@@ -9,7 +10,7 @@ const USERS = 'boda/users.json';
 const PEOPLE = { andrea: 'Andrea', leo: 'Leo', planner: 'Wedding planner' };
 let USERS_MEM = null;
 async function readUsers(force) { if (USERS_MEM && !force) return USERS_MEM; const u = (await readJSON(USERS).catch(() => null))?.json || {}; USERS_MEM = u; return u; }
-const MAX = 4 * 1024 * 1024;
+const MAX = 4.2 * 1024 * 1024;
 
 async function readJSON(path) {
   const r = await get(path, { access: 'private', useCache: false }).catch(e => { if (e && e.name === 'BlobNotFoundError') return null; throw e; });
@@ -56,6 +57,28 @@ async function checkKey(req) {
   }
   const a = Buffer.from(hashKey(String(key).trim(), auth.salt), 'hex'), b = Buffer.from(auth.hash, 'hex');
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+let VAPID = null;
+async function vapidKeys() {
+  if (VAPID) return VAPID;
+  let v = (await readJSON('boda/vapid.json').catch(() => null))?.json;
+  if (!v) { v = webpush.generateVAPIDKeys(); try { await put('boda/vapid.json', JSON.stringify(v), { access: 'private', addRandomSuffix: false, allowOverwrite: false, contentType: 'application/json' }); } catch (e) { v = (await readJSON('boda/vapid.json')).json; } }
+  VAPID = v; return v;
+}
+async function notifyChat(c, to, from, msg) {
+  const P = (await readJSON('boda/push.json').catch(() => null))?.json || {};
+  if (!to.some(u => (P[u] || []).length)) return;
+  const v = await vapidKeys();
+  webpush.setVapidDetails('mailto:boda@andrea-leo.app', v.publicKey, v.privateKey);
+  const body = msg.kind === 'audio' ? '🎤 Nota de voz' : msg.kind === 'img' ? '📷 Foto' + (msg.text ? ': ' + msg.text : '') : msg.text;
+  const payload = JSON.stringify({ title: (PEOPLE[from] || 'Boda') + (c === 'grupo' ? ' · Grupo de la boda' : ''), body: body.slice(0, 180), url: '/?chat=' + c + '#/chat', tag: 'chat-' + c });
+  let changed = false;
+  await Promise.all(to.flatMap(u => (P[u] || []).map(async sub => {
+    try { await webpush.sendNotification(sub, payload, { TTL: 86400, urgency: 'high' }); }
+    catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) { P[u] = P[u].filter(x => x.endpoint !== sub.endpoint); changed = true; } }
+  })));
+  if (changed) await put('boda/push.json', JSON.stringify(P), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
 }
 
 export default async function handler(req, res) {
@@ -138,25 +161,62 @@ export default async function handler(req, res) {
       await put('boda/avatars.json', JSON.stringify(av), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
       return send(res, 200, { ok: true });
     }
-    // Chat entre Andrea, Leo y la wedding planner
-    if (op === 'chat') {
+    // Chat: grupo de los tres o chats directos entre dos
+    if (['chat', 'chats', 'media', 'vapid', 'pushsub', 'pushoff'].includes(op)) {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar el chat.' });
-      const CH = 'boda/chat.json';
+      const CONVS = { grupo: ['andrea', 'leo', 'planner'], 'andrea-leo': ['andrea', 'leo'], 'andrea-planner': ['andrea', 'planner'], 'leo-planner': ['leo', 'planner'] };
+      const cpath = c => c === 'grupo' ? 'boda/chat.json' : `boda/chat-${c}.json`;
+      const mineConvs = Object.keys(CONVS).filter(c => CONVS[c].includes(me));
+      if (op === 'vapid') { const v = await vapidKeys(); return send(res, 200, { key: v.publicKey }); }
+      if (op === 'pushsub' && req.method === 'POST') {
+        const { sub } = await readBody(req); if (!sub || !sub.endpoint) return send(res, 400, { error: 'Suscripción no válida.' });
+        const P = (await readJSON('boda/push.json').catch(() => null))?.json || {}; P[me] = (P[me] || []).filter(x => x.endpoint !== sub.endpoint).concat([sub]).slice(-6);
+        await put('boda/push.json', JSON.stringify(P), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+        return send(res, 200, { ok: true });
+      }
+      if (op === 'pushoff' && req.method === 'POST') {
+        const { endpoint } = await readBody(req); const P = (await readJSON('boda/push.json').catch(() => null))?.json || {}; P[me] = (P[me] || []).filter(x => x.endpoint !== endpoint);
+        await put('boda/push.json', JSON.stringify(P), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+        return send(res, 200, { ok: true });
+      }
+      if (op === 'media') {
+        const id = String(url.searchParams.get('id') || ''); if (!/^[a-z0-9]+$/.test(id)) return send(res, 400, { error: 'id' });
+        const m = (await readJSON(`boda/media/${id}.json`).catch(() => null))?.json; if (!m || !CONVS[m.c] || !CONVS[m.c].includes(me)) return send(res, 404, { error: 'No encontrado.' });
+        res.setHeader('Cache-Control', 'private, max-age=31536000'); return send(res, 200, { data: m.data });
+      }
+      if (op === 'chats') {
+        const out = [];
+        for (const c of mineConvs) { const d = (await readJSON(cpath(c)).catch(() => null))?.json || { messages: [] }; const r = (d.reads || {})[me] || 0; const last = d.messages[d.messages.length - 1] || null;
+          out.push({ c, members: CONVS[c], last, unread: d.messages.filter(m => m.u !== me && m.at > r).length }); }
+        return send(res, 200, { convs: out });
+      }
+      const c = url.searchParams.get('c') || 'grupo';
+      if (!CONVS[c] || !CONVS[c].includes(me)) return send(res, 403, { error: 'No hacen parte de este chat.' });
+      const CH = cpath(c);
       const cur = (await readJSON(CH).catch(() => null))?.json || { messages: [] };
       if (req.method === 'GET') { const after = +url.searchParams.get('after') || 0; return send(res, 200, { messages: cur.messages.filter(m => m.at > after), reads: cur.reads || {} }); }
       if (req.method === 'POST') {
         const b = await readBody(req);
-        if (b.read) { cur.reads = cur.reads || {}; cur.reads[me] = +b.read || Date.now(); }
+        cur.reads = cur.reads || {};
+        let msg = null;
+        if (b.read) cur.reads[me] = +b.read || Date.now();
         else {
-          const text = String(b.text || '').slice(0, 2000).trim(), img = typeof b.img === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(b.img) && b.img.length < 500000 ? b.img : '';
-          if (!text && !img) return send(res, 400, { error: 'Mensaje vacío.' });
+          const text = String(b.text || '').slice(0, 2000).trim();
+          const okData = (v, re, max) => typeof v === 'string' && re.test(v) && v.length < max;
+          const img = okData(b.img, /^data:image\/(jpeg|png|webp);base64,/, 600000) ? b.img : '';
+          const audio = okData(b.audio, /^data:audio\/[a-z0-9.+-]+(;[^,]*)?;base64,/i, 2600000) ? b.audio : '';
+          if (!text && !img && !audio) return send(res, 400, { error: 'Mensaje vacío.' });
           let at = Date.now(); const last = cur.messages[cur.messages.length - 1]; if (last && last.at >= at) at = last.at + 1;
-          cur.messages.push({ id: at.toString(36) + randomBytes(2).toString('hex'), u: me, text, img, at });
-          let size = JSON.stringify(cur).length; while ((cur.messages.length > 800 || size > 3.5e6) && cur.messages.length > 1) { cur.messages.shift(); size = JSON.stringify(cur).length; }
-          cur.reads = cur.reads || {}; cur.reads[me] = at;
+          const id = at.toString(36) + randomBytes(3).toString('hex');
+          msg = { id, u: me, text, at };
+          if (img || audio) { await put(`boda/media/${id}.json`, JSON.stringify({ c, data: img || audio }), { access: 'private', addRandomSuffix: false, contentType: 'application/json' }); msg.media = id; msg.kind = audio ? 'audio' : 'img'; if (audio) msg.dur = Math.min(600, Math.max(0, +b.dur || 0)); if (img && b.thumb && okData(b.thumb, /^data:image\/jpeg;base64,/, 40000)) msg.thumb = b.thumb; }
+          cur.messages.push(msg);
+          let size = JSON.stringify(cur).length; while ((cur.messages.length > 1500 || size > 3.5e6) && cur.messages.length > 1) { cur.messages.shift(); size = JSON.stringify(cur).length; }
+          cur.reads[me] = at;
         }
         await put(CH, JSON.stringify(cur), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
-        return send(res, 200, { ok: true, reads: cur.reads });
+        if (msg) await notifyChat(c, CONVS[c].filter(u => u !== me), me, msg).catch(() => {});
+        return send(res, 200, { ok: true, reads: cur.reads, id: msg && msg.id });
       }
     }
     if (op === 'mine' || op === 'shared' || op === 'proposals' || op === 'vote') {
