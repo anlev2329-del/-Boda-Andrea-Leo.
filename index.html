@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261219220658";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261219221359";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -1623,6 +1623,7 @@ html.locked body::after{background:#0b1a2d}
 .langsel button{border:0;background:transparent;border-radius:10px;padding:8px 14px;font:inherit;font-weight:650;color:var(--ink2);cursor:pointer}
 .langsel button.on{background:var(--noche);color:#fff}
 .lgcard .langsel{display:flex;justify-content:center;margin:-8px auto 14px;width:max-content;transform:scale(.9)}
+.idemb{width:100%;aspect-ratio:9/15;border:0;border-radius:12px;background:#f3f3f3}
 </style>
 </head>
 <body>
@@ -3647,11 +3648,13 @@ function venueChosenToast(v){const tk=Object.keys(TPLS).find(k=>TPLS[k].match.te
 const IDEA={cat:'Todas'};
 const NOTE_TONES=['#fff6d8','#fde8ec','#e6f2ea','#e5eef8','#f1e9f7'];
 function ideaSite(u){try{const h=new URL(u).hostname.replace(/^www\./,'');const k=/instagram/.test(h)?['Instagram','#d62976']:/tiktok/.test(h)?['TikTok','#111']:/youtu/.test(h)?['YouTube','#e62117']:/pinterest|pin\.it/.test(h)?['Pinterest','#e60023']:/facebook|fb\./.test(h)?['Facebook','#1877f2']:/spotify/.test(h)?['Spotify','#1db954']:/maps|goo\.gl/.test(h)?['Mapa','#34a853']:[h,'#5b6b7d'];return{host:h,name:k[0],col:k[1]}}catch(e){return{host:u,name:'Enlace',col:'#5b6b7d'}}}
+function igEmbed(u){const m=String(u).match(/instagram\.com\/(reel|reels|p|tv)\/([\w-]+)/);return m?`https://www.instagram.com/${m[1]==='reels'?'reel':m[1]}/${m[2]}/embed/`:''}
+function tkEmbed(u){const m=String(u).match(/tiktok\.com\/.*\/video\/(\d+)/);return m?`https://www.tiktok.com/embed/v2/${m[1]}`:''}
 function ytId(u){const m=String(u).match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/);return m?m[1]:''}
 function ideaCard(x){const who=x.by&&AUTHP[x.by]?`<span class="idwho">${chatAv(x.by,'xs')}${esc(AUTHP[x.by].name)}</span>`:'';const when=x.at?new Date(x.at).toLocaleDateString(LOCD(),{day:'numeric',month:'short'}):'';
   const foot=`<footer>${who}<small>${when}${x.cat&&x.cat!=='Otros'?' · '+esc(x.cat):''}</small><span class="sp"></span><button type="button" class="icon-btn" data-act="ideaPin" data-id="${x.id}" aria-label="${x.pin?'Quitar de destacadas':'Destacar'}" title="Destacar">${x.pin?'★':'☆'}</button><button type="button" class="icon-btn" data-act="ideaEdit" data-id="${x.id}" aria-label="Editar">${ic('edit')}</button></footer>`;
   if(x.type==='note')return`<article class="idea note${x.pin?' pin':''}" style="--bg:${x.tone||NOTE_TONES[0]}">${x.title?`<b>${esc(x.title)}</b>`:''}<p>${linkify(x.text||'')}</p>${foot}</article>`;
-  if(x.type==='link'){const s=ideaSite(x.url),yt=ytId(x.url);return`<article class="idea link${x.pin?' pin':''}"><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener" class="idlk" data-stop="1">${yt?`<img src="https://img.youtube.com/vi/${yt}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">`:`<span class="idsite" style="--c:${s.col}">${esc(s.name.slice(0,1).toUpperCase())}</span>`}<span><small style="color:${s.col}">${esc(s.name)}</small><b>${esc(x.title||s.host)}</b></span></a>${x.text?`<p>${esc(x.text)}</p>`:''}${foot}</article>`}
+  if(x.type==='link'){const s=ideaSite(x.url),yt=ytId(x.url),emb=igEmbed(x.url)||tkEmbed(x.url);return`<article class="idea link${x.pin?' pin':''}">${emb?`<iframe class="idemb" src="${emb}" loading="lazy" allowfullscreen scrolling="no" title="${esc(x.title||s.name)}"></iframe>`:''}<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener" class="idlk" data-stop="1">${yt?`<img src="https://img.youtube.com/vi/${yt}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">`:`<span class="idsite" style="--c:${s.col}">${esc(s.name.slice(0,1).toUpperCase())}</span>`}<span><small style="color:${s.col}">${esc(s.name)}</small><b>${esc(x.title||s.host)}</b></span></a>${x.text?`<p>${esc(x.text)}</p>`:''}${foot}</article>`}
   if(x.type==='audio')return`<article class="idea aud${x.pin?' pin':''}">${x.title?`<b>${esc(x.title)}</b>`:''}<div class="caud"><button type="button" class="aplay" data-act="audPlay" data-id="${x.media}" aria-label="Reproducir">${ic('play')}</button><span class="abar"><i></i></span><span class="adur">${fmtDur(x.dur)}</span></div>${x.text?`<p>${esc(x.text)}</p>`:''}${foot}</article>`;return''}
 function renderIdeas(){const box=document.getElementById('ideasBox');if(!box)return;const all=(db.ideas||[]).slice().sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.at-a.at);
   const vis=IDEA.cat==='Todas'?all:all.filter(x=>x.cat===IDEA.cat),cats=['Todas',...INSPO_CATS.filter(c=>all.some(x=>x.cat===c))];
@@ -3678,7 +3681,7 @@ function ideaEdit(id,type){const x=id?(db.ideas||[]).find(i=>String(i.id)===Stri
        const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
        try{const{status,j}=await capi('?op=upload',{method:'POST',body:JSON.stringify({data})});if(status!==200)throw new Error(j.error);media=j.id;CH.media[j.id]=data;dlg.querySelector('#idRecS').textContent='Grabación lista. Pueden grabar de nuevo si quieren.'}catch(e){dlg.querySelector('#idRecS').textContent=e.message||'No se pudo subir. Intenten de nuevo.'}};mr.start(250)}},
    onSubmit:d=>{if(type==='link'&&!/^https?:\/\//i.test(String(d.url||'').trim()))return'Peguen un enlace que empiece por https://';if(type==='audio'&&!media)return'Graben la nota de voz primero.';if(type==='note'&&!String(d.text||'').trim())return'Escriban la nota.';
-     const it={type,title:String(d.title||'').trim(),text:String(d.text||'').trim(),cat:d.cat||'Otros',tone:d.tone||undefined,url:type==='link'?String(d.url).trim():undefined,media:type==='audio'?media:undefined,dur:type==='audio'?dur:undefined};
+     const it={type,title:String(d.title||'').trim(),text:String(d.text||'').trim(),cat:d.cat||'Otros',tone:d.tone||undefined,url:type==='link'?String(d.url).trim().replace(/\?(igsh|gwpx|cnvx|utm_[a-z]+|si)=.*$/i,''):undefined,media:type==='audio'?media:undefined,dur:type==='audio'?dur:undefined};
      act(()=>{db.ideas=db.ideas||[];if(x)Object.assign(x,it);else db.ideas.push({id:uid(),by:meId()||'',at:Date.now(),...it})},x?'Idea guardada':'Idea agregada')}})}
 /* Fotos de inspiración en la nube: sube las que solo están en este teléfono */
 let INSPO_SYNC=false;
