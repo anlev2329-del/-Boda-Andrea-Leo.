@@ -7,7 +7,10 @@ import webpush from 'web-push';
 const DATA = 'boda/data.json';
 const AUTH = 'boda/auth.json';
 const USERS = 'boda/users.json';
-const PEOPLE = { andrea: 'Andrea', leo: 'Leo', planner: 'Wedding planner' };
+const PEOPLE = { andrea: 'Andrea', leo: 'Leo', planner: 'Wedding planner', mama: 'Mamá de Andrea' };
+// Usuarios de solo lectura: ven la boda y usan el chat, pero no cambian nada.
+const READONLY = new Set(['mama']);
+const RO_OPS = new Set(['', 'head', 'avatars', 'avatar', 'chat', 'chats', 'media', 'vapid', 'pushsub', 'pushoff', 'upload', 'ice', 'sig', 'sigpoll', 'pushtest']);
 let USERS_MEM = null;
 async function readUsers(force) { if (USERS_MEM && !force) return USERS_MEM; const u = (await readJSON(USERS).catch(() => null))?.json || {}; USERS_MEM = u; return u; }
 const MAX = 4.2 * 1024 * 1024;
@@ -250,6 +253,7 @@ export default async function handler(req, res) {
 
     // Espacio privado de cada persona (solo con su clave personal)
     const me = PEOPLE[req.headers['x-boda-user']] ? String(req.headers['x-boda-user']) : null;
+    if (me && READONLY.has(me) && (!RO_OPS.has(op || '') || (!op && req.method !== 'GET'))) return send(res, 403, { error: 'Este usuario es solo de lectura.' });
     if (req.method === 'GET' && op === 'avatars') { const r = await readCached('boda/avatars.json', 60000); return send(res, 200, { avatars: r ? r.json : {} }); }
     if (req.method === 'POST' && op === 'avatar') {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal.' });
@@ -263,7 +267,7 @@ export default async function handler(req, res) {
     // Chat: grupo de los tres o chats directos entre dos
     if (['chat', 'chats', 'media', 'vapid', 'pushsub', 'pushoff', 'upload', 'groupset', 'groupdel', 'ice', 'sig', 'sigpoll', 'remset', 'pushtest'].includes(op)) {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar el chat.' });
-      const CONVS = { grupo: ['andrea', 'leo', 'planner'], 'andrea-leo': ['andrea', 'leo'], 'andrea-planner': ['andrea', 'planner'], 'leo-planner': ['leo', 'planner'] };
+      const CONVS = { grupo: ['andrea', 'leo', 'planner'], 'andrea-leo': ['andrea', 'leo'], 'andrea-planner': ['andrea', 'planner'], 'leo-planner': ['leo', 'planner'], 'andrea-mama': ['andrea', 'mama'], 'leo-mama': ['leo', 'mama'], 'mama-planner': ['mama', 'planner'] };
       const cpath = c => c === 'grupo' ? 'boda/chat.json' : `boda/chat-${c.replace(/[^a-z0-9-]/g, '')}.json`;
       const GROUPS = Object.assign({}, (await readCached('boda/groups.json', 120000))?.json || {});
       for (const [gid, g] of Object.entries(GROUPS)) CONVS[gid] = g.members;
