@@ -71,7 +71,7 @@ async function notifyChat(c, to, from, msg) {
   if (!to.some(u => (P[u] || []).length)) return;
   const v = await vapidKeys();
   webpush.setVapidDetails('mailto:boda@andrea-leo.app', v.publicKey, v.privateKey);
-  const body = msg.kind === 'audio' ? '🎤 Nota de voz' : msg.kind === 'img' ? '📷 Foto' + (msg.text ? ': ' + msg.text : '') : msg.text;
+  const body = msg.kind === 'sticker' ? '💌 Sticker' : msg.kind === 'audio' ? '🎤 Nota de voz' : msg.kind === 'img' ? '📷 Foto' + (msg.text ? ': ' + msg.text : '') : msg.text;
   const payload = JSON.stringify({ title: (PEOPLE[from] || 'Boda') + (c === 'grupo' ? ' · Grupo de la boda' : ''), body: body.slice(0, 180), url: '/?chat=' + c + '#/chat', tag: 'chat-' + c });
   let changed = false;
   await Promise.all(to.flatMap(u => (P[u] || []).map(async sub => {
@@ -215,10 +215,12 @@ export default async function handler(req, res) {
           const okData = (v, re, max) => typeof v === 'string' && re.test(v) && v.length < max;
           const img = okData(b.img, /^data:image\/(jpeg|png|webp);base64,/, 600000) ? b.img : '';
           const audio = okData(b.audio, /^data:audio\/[a-z0-9.+-]+(;[^,]*)?;base64,/i, 2600000) ? b.audio : '';
-          if (!text && !img && !audio) return send(res, 400, { error: 'Mensaje vacío.' });
+          const sticker = typeof b.sticker === 'string' && /^[a-z0-9_]{1,30}$/.test(b.sticker) ? b.sticker : '';
+          if (!text && !img && !audio && !sticker) return send(res, 400, { error: 'Mensaje vacío.' });
           let at = Date.now(); const last = cur.messages[cur.messages.length - 1]; if (last && last.at >= at) at = last.at + 1;
           const id = at.toString(36) + randomBytes(3).toString('hex');
           msg = { id, u: me, text, at };
+          if (sticker) { msg.kind = 'sticker'; msg.sticker = sticker; }
           if (img || audio) { await put(`boda/media/${id}.json`, JSON.stringify({ c, data: img || audio }), { access: 'private', addRandomSuffix: false, contentType: 'application/json' }); msg.media = id; msg.kind = audio ? 'audio' : 'img'; if (audio) msg.dur = Math.min(600, Math.max(0, +b.dur || 0)); if (img && b.thumb && okData(b.thumb, /^data:image\/jpeg;base64,/, 40000)) msg.thumb = b.thumb; }
           cur.messages.push(msg);
           let size = JSON.stringify(cur).length; while ((cur.messages.length > 1500 || size > 3.5e6) && cur.messages.length > 1) { cur.messages.shift(); size = JSON.stringify(cur).length; }
