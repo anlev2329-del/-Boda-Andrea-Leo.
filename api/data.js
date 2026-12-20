@@ -71,7 +71,7 @@ async function notifyChat(c, to, from, msg, gname) {
   if (!to.some(u => (P[u] || []).length)) return;
   const v = await vapidKeys();
   webpush.setVapidDetails('mailto:boda@andrea-leo.app', v.publicKey, v.privateKey);
-  const body = msg.kind === 'sticker' ? '💌 Sticker' : msg.kind === 'audio' ? '🎤 Nota de voz' : msg.kind === 'img' ? '📷 Foto' + (msg.text ? ': ' + msg.text : '') : msg.text;
+  const body = msg.kind === 'call' ? (msg.call.kind === 'video' ? '🎥 Videollamada perdida' : '📞 Llamada perdida') : msg.kind === 'sticker' ? '💌 Sticker' : msg.kind === 'audio' ? '🎤 Nota de voz' : msg.kind === 'img' ? '📷 Foto' + (msg.text ? ': ' + msg.text : '') : msg.text;
   const payload = JSON.stringify({ title: (PEOPLE[from] || 'Boda') + (c === 'grupo' ? ' · Boda Andrea & Leo' : gname ? ' · ' + gname : ''), body: body.slice(0, 180), url: '/?chat=' + c + '#/chat', tag: 'chat-' + c });
   let changed = false;
   await Promise.all(to.flatMap(u => (P[u] || []).map(async sub => {
@@ -79,6 +79,15 @@ async function notifyChat(c, to, from, msg, gname) {
     catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) { P[u] = P[u].filter(x => x.endpoint !== sub.endpoint); changed = true; } }
   })));
   if (changed) await put('boda/push.json', JSON.stringify(P), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+}
+
+async function notifyCall(to, from, m) {
+  const P = (await readJSON('boda/push.json').catch(() => null))?.json || {};
+  if (!to.some(u => (P[u] || []).length)) return;
+  const v = await vapidKeys();
+  webpush.setVapidDetails('mailto:boda@andrea-leo.app', v.publicKey, v.privateKey);
+  const payload = JSON.stringify({ title: (m.kind === 'video' ? '🎥 ' : '📞 ') + (PEOPLE[from] || 'Alguien') + (m.kind === 'video' ? ' te hace una videollamada' : ' te está llamando'), body: 'Toca para contestar', url: '/?call=' + m.id + '#/chat', tag: 'call-' + m.id, call: m.id });
+  await Promise.all(to.flatMap(u => (P[u] || []).map(sub => webpush.sendNotification(sub, payload, { TTL: 60, urgency: 'high' }).catch(() => {}))));
 }
 
 export default async function handler(req, res) {
@@ -163,7 +172,7 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true });
     }
     // Chat: grupo de los tres o chats directos entre dos
-    if (['chat', 'chats', 'media', 'vapid', 'pushsub', 'pushoff', 'upload', 'groupset', 'groupdel'].includes(op)) {
+    if (['chat', 'chats', 'media', 'vapid', 'pushsub', 'pushoff', 'upload', 'groupset', 'groupdel', 'ice', 'sig', 'sigpoll'].includes(op)) {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar el chat.' });
       const CONVS = { grupo: ['andrea', 'leo', 'planner'], 'andrea-leo': ['andrea', 'leo'], 'andrea-planner': ['andrea', 'planner'], 'leo-planner': ['leo', 'planner'] };
       const cpath = c => c === 'grupo' ? 'boda/chat.json' : `boda/chat-${c.replace(/[^a-z0-9-]/g, '')}.json`;
@@ -186,6 +195,47 @@ export default async function handler(req, res) {
         const { id } = await readBody(req); if (!GROUPS[id] || !GROUPS[id].members.includes(me)) return send(res, 403, { error: 'No hacen parte de ese grupo.' });
         delete GROUPS[id]; await put('boda/groups.json', JSON.stringify(GROUPS), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
         return send(res, 200, { ok: true });
+      }
+      // Llamadas de voz y video (WebRTC): aquí solo se intercambian los datos para conectar
+      const SIG = u => `boda/sig/${u}.json`;
+      if (op === 'ice') {
+        const servers = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+        if (process.env.TURN_URLS) servers.push({ urls: process.env.TURN_URLS.split(',').map(x => x.trim()).filter(Boolean), username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' });
+        if (process.env.CF_TURN_KEY_ID && process.env.CF_TURN_TOKEN) {
+          try {
+            const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${process.env.CF_TURN_KEY_ID}/credentials/generate-ice-servers`, { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.CF_TURN_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }) });
+            if (r.ok) { const j = await r.json(); (Array.isArray(j.iceServers) ? j.iceServers : [j.iceServers]).forEach(x => x && servers.push(x)); }
+          } catch (e) {}
+        }
+        return send(res, 200, { servers, turn: servers.length > 1 });
+      }
+      if (op === 'sig' && req.method === 'POST') {
+        const b = await readBody(req), m = b.msg || {};
+        const T = ['ring', 'join', 'offer', 'answer', 'bye', 'reject', 'busy'];
+        if (!T.includes(m.t) || !/^[a-z0-9]{6,30}$/.test(String(m.id || ''))) return send(res, 400, { error: 'Señal no válida.' });
+        const to = [...new Set((Array.isArray(b.to) ? b.to : []).filter(u => PEOPLE[u] && u !== me))];
+        const now = Date.now();
+        const clean = { t: m.t, id: m.id, from: me, at: now, k: now.toString(36) + randomBytes(3).toString('hex') };
+        if (m.t === 'ring') { clean.kind = m.kind === 'video' ? 'video' : 'audio'; clean.members = [...new Set((m.members || []).filter(u => PEOPLE[u]))].slice(0, 6); clean.conv = String(m.conv || '').slice(0, 40); }
+        if ((m.t === 'offer' || m.t === 'answer') && typeof m.sdp === 'string' && m.sdp.length < 60000) clean.sdp = m.sdp;
+        if ((m.t === 'offer' || m.t === 'answer') && !clean.sdp) return send(res, 400, { error: 'Falta la conexión.' });
+        await Promise.all(to.map(async u => {
+          for (let i = 0; i < 3; i++) {
+            try {
+              const cur = (await readJSON(SIG(u)).catch(() => null))?.json || { msgs: [] };
+              cur.msgs = cur.msgs.filter(x => now - x.at < 90000).concat([clean]).slice(-40);
+              await put(SIG(u), JSON.stringify(cur), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+              break;
+            } catch (e) { await sleep(150); }
+          }
+        }));
+        if (m.t === 'ring') await notifyCall(to, me, clean).catch(() => {});
+        return send(res, 200, { ok: true, at: now });
+      }
+      if (op === 'sigpoll') {
+        const after = +url.searchParams.get('after') || 0, now = Date.now();
+        const cur = (await readJSON(SIG(me)).catch(() => null))?.json || { msgs: [] };
+        return send(res, 200, { msgs: cur.msgs.filter(x => x.at >= after && now - x.at < 90000), now });
       }
       if (op === 'vapid') { const v = await vapidKeys(); return send(res, 200, { key: v.publicKey }); }
       if (op === 'pushsub' && req.method === 'POST') {
@@ -217,7 +267,8 @@ export default async function handler(req, res) {
           out.push({ c, members: CONVS[c], last, unread: d.messages.filter(m => m.u !== me && m.at > r).length, group: GROUPS[c] ? { name: GROUPS[c].name, emoji: GROUPS[c].emoji, photo: GROUPS[c].photo, by: GROUPS[c].by } : null }); }
         const av = (await readJSON('boda/avatars.json').catch(() => null))?.json || {};
         const avv = Object.fromEntries(Object.entries(av).map(([k, v]) => [k, String(v.length) + ':' + v.slice(-24)]));
-        return send(res, 200, { convs: out, avv });
+        const sg = (await readJSON(SIG(me)).catch(() => null))?.json || { msgs: [] }, sigAt = sg.msgs.filter(x => Date.now() - x.at < 90000).reduce((a, x) => Math.max(a, x.at), 0);
+        return send(res, 200, { convs: out, avv, sigAt });
       }
       const c = url.searchParams.get('c') || 'grupo';
       if (!CONVS[c] || !CONVS[c].includes(me)) return send(res, 403, { error: 'No hacen parte de este chat.' });
@@ -235,18 +286,20 @@ export default async function handler(req, res) {
           const img = okData(b.img, /^data:image\/(jpeg|png|webp);base64,/, 600000) ? b.img : '';
           const audio = okData(b.audio, /^data:audio\/[a-z0-9.+-]+(;[^,]*)?;base64,/i, 2600000) ? b.audio : '';
           const sticker = typeof b.sticker === 'string' && /^[a-z0-9_]{1,30}$/.test(b.sticker) ? b.sticker : '';
-          if (!text && !img && !audio && !sticker) return send(res, 400, { error: 'Mensaje vacío.' });
+          const call = b.call && typeof b.call === 'object' ? { kind: b.call.kind === 'video' ? 'video' : 'audio', st: ['ok', 'missed', 'rejected', 'busy', 'failed'].includes(b.call.st) ? b.call.st : 'ok', dur: Math.min(86400, Math.max(0, Math.round(+b.call.dur || 0))) } : null;
+          if (!text && !img && !audio && !sticker && !call) return send(res, 400, { error: 'Mensaje vacío.' });
           let at = Date.now(); const last = cur.messages[cur.messages.length - 1]; if (last && last.at >= at) at = last.at + 1;
           const id = at.toString(36) + randomBytes(3).toString('hex');
           msg = { id, u: me, text, at };
           if (sticker) { msg.kind = 'sticker'; msg.sticker = sticker; }
+          if (call) { msg.kind = 'call'; msg.call = call; }
           if (img || audio) { await put(`boda/media/${id}.json`, JSON.stringify({ c, data: img || audio }), { access: 'private', addRandomSuffix: false, contentType: 'application/json' }); msg.media = id; msg.kind = audio ? 'audio' : 'img'; if (audio) msg.dur = Math.min(600, Math.max(0, +b.dur || 0)); if (img && b.thumb && okData(b.thumb, /^data:image\/jpeg;base64,/, 40000)) msg.thumb = b.thumb; }
           cur.messages.push(msg);
           let size = JSON.stringify(cur).length; while ((cur.messages.length > 1500 || size > 3.5e6) && cur.messages.length > 1) { cur.messages.shift(); size = JSON.stringify(cur).length; }
           cur.reads[me] = at;
         }
         await put(CH, JSON.stringify(cur), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
-        if (msg) await notifyChat(c, CONVS[c].filter(u => u !== me), me, msg, GROUPS[c] && GROUPS[c].name).catch(() => {});
+        if (msg && !(msg.kind === 'call' && msg.call.st === 'ok')) await notifyChat(c, CONVS[c].filter(u => u !== me), me, msg, GROUPS[c] && GROUPS[c].name).catch(() => {});
         return send(res, 200, { ok: true, reads: cur.reads, id: msg && msg.id });
       }
     }

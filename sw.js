@@ -1,5 +1,5 @@
 // Siempre busca la versión nueva primero; la copia guardada solo se usa sin internet.
-const V='al-boda-v7';
+const V='al-boda-v8';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);
@@ -13,6 +13,7 @@ self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);
 // Notificaciones del chat
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data&&e.data.text()}}
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{
+    if(d.call){const vis=cs.find(c=>c.visibilityState==='visible');if(vis){vis.postMessage({type:'call',id:d.call});return}return self.registration.showNotification(d.title||'Llamada',{body:d.body||'Toca para contestar',icon:'/img/icon-192.png',badge:'/img/icon-192.png',tag:d.tag||'call',renotify:true,requireInteraction:true,vibrate:[500,250,500,250,500],data:{url:d.url||'/#/chat'}})}
     const open=cs.find(c=>c.visibilityState==='visible'&&new URL(c.url).hash.startsWith('#/chat'));if(open){open.postMessage({type:'chat'});return}
     return self.registration.showNotification(d.title||'Boda Andrea & Leo',{body:d.body||'Nuevo mensaje',icon:'/img/icon-192.png',badge:'/img/icon-192.png',tag:d.tag||'chat',renotify:true,data:{url:d.url||'/#/chat'}})}))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const url=(e.notification.data&&e.notification.data.url)||'/#/chat';
