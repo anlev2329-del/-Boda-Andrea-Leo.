@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261220091022";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261220091121";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -4135,7 +4135,7 @@ function callPC(u){const c=CALL.c;const pc=new RTCPeerConnection({iceServers:CAL
   pc.ontrack=e=>{c.streams[u]=e.streams[0]||new MediaStream([e.track]);callRender()};
   const st=()=>{const s=pc.connectionState||({connected:'connected',completed:'connected',failed:'failed',disconnected:'disconnected'})[pc.iceConnectionState];if(CALL.c!==c)return;
     if(s==='connected'){if(!c.everLive){c.everLive=true;c.t0=Date.now();clearTimeout(c.connTO)}c.state='live';callTones(null);callRender();callLoop()}
-    if(s==='failed')callPeerFail(u);if(s==='disconnected')setTimeout(()=>{if(c.peers[u]===pc&&/disconnected|failed/.test(pc.connectionState||pc.iceConnectionState))callPeerFail(u)},9000)};
+    if(s==='failed')callPeerFail(u);if(s==='disconnected'){sigPoll();setTimeout(sigPoll,1500)}if(s==='disconnected')setTimeout(()=>{if(c.peers[u]===pc&&/disconnected|failed/.test(pc.connectionState||pc.iceConnectionState))callPeerFail(u)},9000)};
   pc.addEventListener('connectionstatechange',st);pc.addEventListener('iceconnectionstatechange',st);c.peers[u]=pc;return pc}
 function callPeerFail(u){const c=CALL.c;if(!c)return;const pc=c.peers[u];if(pc){pc.close();delete c.peers[u]}delete c.streams[u];if(!Object.keys(c.peers).length){if(c.everLive)callEnd();else callFail()}else callRender()}
 const iceDone=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);r()}};pc.addEventListener('icegatheringstatechange',f);setTimeout(r,2500)});
