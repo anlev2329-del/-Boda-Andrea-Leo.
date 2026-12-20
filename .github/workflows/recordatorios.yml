@@ -1,0 +1,24 @@
+name: Recordatorios de la boda
+# Cada 30 minutos le pide a la app que envíe las notificaciones que ya tocan.
+# GitHub firma un token temporal (OIDC) que la app verifica; no hay claves guardadas en el repositorio.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  id-token: write
+  actions: write
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Enviar recordatorios que tocan
+        run: |
+          TOKEN=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=boda-andrea-leo" | jq -r .value)
+          curl -fsS -m 60 --retry 2 -H "Authorization: Bearer $TOKEN" "https://boda-andrea-leo.vercel.app/api/data?op=tick"
+      - name: Mantener activo el reloj
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/recordatorios.yml/enable" || true

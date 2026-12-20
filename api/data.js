@@ -1,7 +1,7 @@
 // Base de datos de la boda: un documento JSON guardado en Vercel Blob (privado).
 // Acceso protegido con la "clave de la boda" que Andrea y Leo crean desde la app.
 import { put as blobPut, get, head, list, del } from '@vercel/blob';
-import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
+import { scryptSync, randomBytes, timingSafeEqual, createPublicKey, verify as cryptoVerify } from 'node:crypto';
 import webpush from 'web-push';
 
 const DATA = 'boda/data.json';
@@ -109,6 +109,60 @@ async function notifyChat(c, to, from, msg, gname) {
   if (changed) await put('boda/push.json', JSON.stringify(P), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
 }
 
+async function pushTo(users, payload, P) {
+  P = P || (await readJSON('boda/push.json').catch(() => null))?.json || {};
+  if (!users.some(u => (P[u] || []).length)) return 0;
+  const v = await vapidKeys();
+  webpush.setVapidDetails('mailto:boda@andrea-leo.app', v.publicKey, v.privateKey);
+  let changed = false, sent = 0;
+  await Promise.all(users.flatMap(u => (P[u] || []).map(async sub => {
+    try { await webpush.sendNotification(sub, typeof payload === 'function' ? payload(u) : payload, { TTL: 6 * 3600, urgency: 'high' }); sent++; }
+    catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) { P[u] = P[u].filter(x => x.endpoint !== sub.endpoint); changed = true; } }
+  })));
+  if (changed) await put('boda/push.json', JSON.stringify(P), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+  return sent;
+}
+// Recordatorios: la app manda la lista calculada al guardar; aquí se guarda y el reloj (tick) envía los que tocan.
+const REM = 'boda/reminders.json';
+async function remRead() { if (RT) { const x = await R('GET', 'rem').catch(() => null); if (x) { try { return JSON.parse(x); } catch (e) {} } } return (await readJSON(REM).catch(() => null))?.json || { list: [], sent: {} }; }
+async function remWrite(doc) { const txt = JSON.stringify(doc); if (RT) { await R('SET', 'rem', txt); return; } await put(REM, txt, { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' }); }
+function remClean(list) {
+  if (!Array.isArray(list)) return null;
+  return list.slice(0, 400).filter(x => x && x.k && +x.at && Array.isArray(x.to)).map(x => ({ k: String(x.k).slice(0, 60), at: +x.at, t: String(x.t || '').slice(0, 90), b: String(x.b || '').slice(0, 160), to: x.to.filter(u => PEOPLE[u]), u: /^\/[\w\/#?=&.-]*$/.test(x.u || '') ? x.u : '/#/calendar' })).filter(x => x.to.length);
+}
+const remHash = list => { let h = 0; const s = JSON.stringify(list); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };
+// El reloj de recordatorios corre en GitHub Actions; GitHub firma un token (OIDC) que verificamos aquí, sin claves guardadas.
+const GH_REPO_ID = '1503396686', GH_OWNER_ID = '286686701', GH_AUD = 'boda-andrea-leo';
+let JWKS = null, JWKS_AT = 0;
+async function githubTokenOk(tok) {
+  try {
+    const [h, p, sig] = String(tok).split('.'); if (!sig) return false;
+    const H = JSON.parse(Buffer.from(h, 'base64url')), P = JSON.parse(Buffer.from(p, 'base64url')), now = Date.now() / 1000;
+    if (H.alg !== 'RS256' || P.iss !== 'https://token.actions.githubusercontent.com' || P.aud !== GH_AUD) return false;
+    if (String(P.repository_id) !== GH_REPO_ID || String(P.repository_owner_id) !== GH_OWNER_ID || !(P.exp > now) || (P.nbf && P.nbf > now + 60)) return false;
+    if (!JWKS || Date.now() - JWKS_AT > 6 * 3600e3 || !JWKS.some(k => k.kid === H.kid)) { const r = await fetch('https://token.actions.githubusercontent.com/.well-known/jwks'); JWKS = (await r.json()).keys || []; JWKS_AT = Date.now(); }
+    const jwk = JWKS.find(k => k.kid === H.kid); if (!jwk) return false;
+    return cryptoVerify('RSA-SHA256', Buffer.from(h + '.' + p), createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(sig, 'base64url'));
+  } catch (e) { return false; }
+}
+async function remTick() {
+  const now = Date.now(), doc = await remRead(); doc.sent = doc.sent || {};
+  const due = (doc.list || []).filter(x => x.at <= now + 10 * 60e3 && x.at > now - 6 * 3600e3 && !doc.sent[x.k]);
+  if (!due.length) return { due: 0 };
+  const byUser = {};
+  due.forEach(x => x.to.forEach(u => (byUser[u] = byUser[u] || []).push(x)));
+  const P = (await readJSON('boda/push.json').catch(() => null))?.json || {};
+  let sent = 0;
+  for (const [u, xs] of Object.entries(byUser)) {
+    const one = xs.length === 1 ? xs[0] : null;
+    const payload = JSON.stringify(one ? { rem: 1, title: one.t, body: one.b, url: one.u, tag: 'rem-' + one.k } : { rem: 1, title: `🔔 ${xs.length} recordatorios de la boda`, body: xs.map(x => x.t.replace(/^\S+\s/, '')).join(' · ').slice(0, 170), url: '/#/calendar', tag: 'rem-' + now });
+    sent += await pushTo([u], payload, P);
+  }
+  due.forEach(x => { doc.sent[x.k] = now; });
+  for (const [k, t] of Object.entries(doc.sent)) if (now - t > 70 * 864e5) delete doc.sent[k];
+  await remWrite(doc);
+  return { due: due.length, sent };
+}
 async function notifyCall(to, from, m) {
   const P = (await readJSON('boda/push.json').catch(() => null))?.json || {};
   if (!to.some(u => (P[u] || []).length)) return;
@@ -124,6 +178,12 @@ export default async function handler(req, res) {
     const op = url.searchParams.get('op');
 
     if (req.method === 'GET' && op === 'status' && url.searchParams.get('rt')) return send(res, 200, { rt: RT });
+    if (op === 'tick') {
+      const secret = process.env.CRON_SECRET || '', got = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || url.searchParams.get('k') || '';
+      const bySecret = !!secret && got.length === secret.length && timingSafeEqual(Buffer.from(got), Buffer.from(secret));
+      if (!bySecret && !(await githubTokenOk(got))) return send(res, 401, { error: 'No autorizado.' });
+      return send(res, 200, await remTick());
+    }
     if (req.method === 'GET' && op === 'status') {
       const auth = await readJSON(AUTH).catch(() => null);
       return send(res, 200, { configured: !!auth });
@@ -275,6 +335,11 @@ export default async function handler(req, res) {
         return send(res, 200, { msgs: msgs.filter(x => x.at >= after && now - x.at < 90000), now });
       }
       if (op === 'vapid') { const v = await vapidKeys(); return send(res, 200, { key: v.publicKey }); }
+      if (op === 'pushtest' && req.method === 'POST') {
+        if (!me) return send(res, 400, { error: 'Entren con su clave personal.' });
+        const n = await pushTo([me], JSON.stringify({ rem: 1, title: '🔔 Prueba de recordatorio', body: 'Así les llegarán los avisos de la boda.', url: '/#/calendar', tag: 'rem-test' }));
+        return send(res, 200, n ? { sent: n } : { sent: 0, error: 'Este teléfono no tiene las notificaciones registradas. Tóquen "Activar notificaciones".' });
+      }
       if (op === 'pushsub' && req.method === 'POST') {
         const { sub } = await readBody(req); if (!sub || !sub.endpoint) return send(res, 400, { error: 'Suscripción no válida.' });
         const P = (await readJSON('boda/push.json').catch(() => null))?.json || {}; P[me] = (P[me] || []).filter(x => x.endpoint !== sub.endpoint).concat([sub]).slice(-6);
@@ -412,7 +477,9 @@ export default async function handler(req, res) {
       if (!body || typeof body.data !== 'object' || !body.data) return send(res, 400, { error: 'Datos inválidos.' });
       if (cur && !body.force && String(body.etag) !== rev) return send(res, 409, { error: 'conflict', etag: rev, savedAt: cur.json.savedAt, data: cur.json.data });
       const next = String((cur ? +rev : 0) + 1), savedAt = new Date().toISOString();
-      const payload = JSON.stringify({ rev: +next, savedAt, data: body.data, savedBy: (PEOPLE[req.headers['x-boda-user']] || String(body.device || '')).slice(0, 40) });
+      const rem = remClean(body.rem), prevRh = (cur && cur.json.remHash) || null; let rh = rem ? remHash(rem) : prevRh;
+      if (rem && rh !== prevRh) { try { const d = await remRead(); d.list = rem; await remWrite(d); } catch (e) { console.error('rem', e); rh = prevRh; } }
+      const payload = JSON.stringify({ rev: +next, savedAt, data: body.data, remHash: rh, savedBy: (PEOPLE[req.headers['x-boda-user']] || String(body.device || '')).slice(0, 40) });
       await put(DATA, payload, { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
       const day = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
       let backup = false;
