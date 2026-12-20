@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261220100042";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261220112341";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -1880,6 +1880,74 @@ html,body{max-width:100%;overflow-x:hidden}
 #chat,#chatBody,.chatwrap,.chatpane,.chat,.chead,.cconv{max-width:100%;min-width:0;box-sizing:border-box}
 .chat{display:flex;flex-direction:column;width:100%}
 .chead>*{min-width:0}
+/* Secciones que se despliegan */
+.foldbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
+.fbl{font-size:13px;color:var(--muted);font-weight:600;margin-right:2px}
+.fbp{border:1.5px solid var(--line2);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer}
+.fbp.on{background:var(--noche,#12263f);border-color:var(--noche,#12263f);color:#fff}
+.fball{margin-left:auto;border:0;background:none;color:var(--sea,#2c7a87);font:inherit;font-size:13px;font-weight:650;cursor:pointer;padding:6px 4px}
+.fold>.ph{cursor:pointer;user-select:none;-webkit-user-select:none}
+.fold>.ph .sub2{flex:1}
+.fsum{display:inline-flex;align-items:center;gap:3px;color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap;margin-left:auto}
+.fsum i{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px #0002}
+.fchev{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:0;background:var(--champwash,#fbf3e4);display:grid;place-items:center;cursor:pointer;color:var(--ink2);margin-left:8px;transition:transform .2s}
+.fchev .ic{width:18px;height:18px}
+.fold.closed>.ph .fchev{transform:rotate(-90deg)}
+.fold.closed>:not(.ph){display:none!important}
+.fold.closed{padding-bottom:0}
+.fold.closed>.ph{border-bottom:0}
+.fold:not(.closed) .fsum{display:none}
+@media(max-width:600px){.fold>.ph .sub2{display:none}.fold:not(.closed)>.ph .sub2{display:block}}
+.galp .galbody{padding:4px 14px 14px}.galp .chips{margin:0 0 12px}
+/* Miniaturas con notas */
+.mitem{position:relative}
+.mbadges{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.mb{display:inline-flex;align-items:center;gap:3px;background:#0b1a2dcc;color:#fff;border-radius:999px;padding:3px 8px;font-size:11.5px;font-weight:650;backdrop-filter:blur(4px)}
+.mb.fav{background:#e2557ae6}.mb .ic{width:12px;height:12px;fill:#fff;stroke:#fff}
+.mlast{display:block;margin-top:4px;color:var(--muted);font-style:italic}
+/* Visor de fotos */
+.lbxopen,.lbxopen body{overflow:hidden}
+.lbx{position:fixed;inset:0;z-index:420;background:#0b1a2d;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;opacity:0;transition:opacity .2s;padding-top:env(safe-area-inset-top)}
+.lbx.in{opacity:1}
+.lbtop{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.lbcnt{flex:1;text-align:center;font-size:14px;color:#c7d3e0;font-variant-numeric:tabular-nums}
+.lbb{width:42px;height:42px;border-radius:50%;border:0;background:#ffffff1a;color:#fff;display:grid;place-items:center;cursor:pointer;position:relative}
+.lbb .ic{width:20px;height:20px}.lbfav.on{background:#e2557a}.lbfav.on .ic{fill:#fff}
+.lbfav small{position:absolute;right:-2px;bottom:-2px;background:#fff;color:#12263f;border-radius:999px;font-size:10.5px;font-weight:700;padding:0 5px}
+.lbstage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:4px 8px}
+.lbimgw{position:relative;max-width:100%;max-height:100%;display:inline-block;line-height:0}
+.lbimgw img{max-width:100%;max-height:calc(52vh);width:auto;height:auto;border-radius:12px;display:block;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lbimgw.picking{cursor:crosshair}.lbimgw.picking img{outline:3px dashed #d9bc86;outline-offset:3px}
+.lbpin{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:#c9a15f;color:#12263f;font:700 13px var(--sans);display:grid;place-items:center;box-shadow:0 2px 8px #0008;cursor:pointer;line-height:1;padding:0}
+.lbpin.hi{background:#e2557a;color:#fff;transform:translate(-50%,-50%) scale(1.25)}.lbpin.new{background:#fff;animation:clpulse 1.4s infinite}
+.lbnav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:42px;height:42px;border-radius:50%;border:0;background:#0b1a2d99;color:#fff;display:grid;place-items:center;cursor:pointer}
+.lbnav.prev{left:6px}.lbnav.next{right:6px}.lbnav .ic{width:22px;height:22px}
+.lbsheet{background:#f7f2ea;color:var(--ink);border-radius:22px 22px 0 0;padding:14px 14px calc(12px + env(safe-area-inset-bottom));max-height:46vh;overflow:auto}
+.lbmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.lbcat{flex:0 0 auto;min-height:38px;border-radius:10px}.lbcapin{flex:1;min-width:150px;min-height:38px;border-radius:10px}
+.lbcap{margin:4px 0 0;width:100%}
+.lbsheet h4{margin:10px 0 6px;font-size:13px;color:var(--muted)}.lbsheet h4 span{color:var(--ink2)}
+.lbnotes{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.lbnotes li{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:12px;padding:9px 10px;border:1px solid var(--line);transition:background .2s}
+.lbnotes li.hi{background:#fdeef2;border-color:#e2557a55}
+.lbnotes li>div{flex:1;min-width:0}.lbnotes b{font-size:13px}.lbnotes small{color:var(--muted);font-size:11.5px}.lbnotes p{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
+.lbnum,.lbav{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--sans);color:#fff;border:0;padding:0}
+.lbnum{background:#c9a15f;color:#12263f;cursor:pointer}
+.lbdel{border:0;background:none;color:var(--muted);cursor:pointer;padding:2px}.lbdel .ic{width:14px;height:14px}
+.lbempty{color:var(--muted);font-size:13.5px;display:block!important}
+.lbcomp{display:flex;gap:8px;align-items:center;position:sticky;bottom:0;background:#f7f2ea;padding-top:4px}
+.lbcomp input{flex:1;min-height:44px;border-radius:999px;padding:0 16px}
+.lbpinb{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line2);background:#fff;font-size:18px;cursor:pointer}
+.lbpinb.on{background:#12263f;border-color:#12263f}
+.lbsend{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;background:#12263f;color:#fff;display:grid;place-items:center;cursor:pointer}.lbsend .ic{width:18px;height:18px}
+.lbfoot{display:flex;justify-content:flex-end;margin-top:8px}
+@media(min-width:900px){.lbx{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}.lbtop{grid-column:1/-1}.lbsheet{border-radius:22px 0 0 0;max-height:none;height:100%;box-sizing:border-box}.lbimgw img{max-height:calc(100vh - 90px)}}
+.lbstage{overflow:hidden}
+.lbimgw img{max-height:calc(100dvh - 44vh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.lbsheet{max-height:44vh}
+@media(min-width:900px){.lbimgw img{max-height:calc(100dvh - 90px)}.lbsheet{max-height:none}}
+@media(max-width:600px){.fold>.ph .sub2,.fold:not(.closed)>.ph .sub2{display:none}}
+.lbxopen .toast-wrap,.lbxopen #toasts{z-index:430}
 </style>
 </head>
 <body>
@@ -2079,12 +2147,13 @@ html,body{max-width:100%;overflow-x:hidden}
     <section class="view" id="inspo">
       <div class="vhead"><div><h2>Inspiración y galería</h2><p>Sus colores y las fotos de referencia para decoración, flores, vestido, torta y todo lo demás.</p></div>
         <div class="actions"><span class="btn primary filebtn"><i data-ic="upload"></i>Subir fotos<input type="file" accept="image/*" multiple data-chg="inspoUpload" aria-label="Subir fotos"></span></div></div>
-      <div class="panel" style="margin-bottom:16px"><div class="ph"><span class="t"><span class="ib"><i data-ic="palette"></i></span>Paleta de la boda</span><span class="sub2">Toquen un color para cambiarlo</span></div><div class="pal-edit" id="palEdit"></div></div>
-      <div class="panel" style="margin-bottom:16px"><div class="ph"><span class="t"><span class="ib"><i data-ic="sparkles"></i></span>Tendencias de color</span><span class="sub2">Paletas que están marcando las bodas de 2026 y 2027</span></div><div id="trendBox"></div></div>
-      <div class="panel" style="margin-bottom:16px"><div class="ph"><span class="t"><span class="ib"><i data-ic="image"></i></span>Pinterest</span><span class="sub2">Sus tableros y pines dentro de la app</span></div><div id="pinBox" class="pinbox"></div></div>
-      <div class="panel" style="margin-bottom:16px"><div class="ph"><span class="t"><span class="ib"><i data-ic="sparkles"></i></span>Ideas</span><span class="sub2">Notas, enlaces y notas de voz que ven los tres</span></div><div id="ideasBox" class="ideasbox"></div></div>
-      <div class="chips" id="inspoChips"></div>
-      <div id="mason"></div>
+      <div class="foldbar" id="foldBar"></div>
+      <div class="panel fold galp" data-fold="gal" style="margin-bottom:16px"><div class="ph"><span class="t"><span class="ib"><i data-ic="image"></i></span>Galería de fotos</span><span class="sub2" id="galSub">Toquen una foto para verla grande y dejar notas</span></div><div class="galbody"><div class="chips" id="inspoChips"></div><div id="mason"></div></div></div>
+      <div class="panel fold" data-fold="pal" style="margin-bottom:16px"><div class="ph"><span class="t"><span class="ib"><i data-ic="palette"></i></span>Paleta de la boda</span><span class="sub2">Toquen un color para cambiarlo</span></div><div class="pal-edit" id="palEdit"></div></div>
+      <div class="panel fold" data-fold="trend" style="margin-bottom:16px"><div class="ph"><span class="t"><span class="ib"><i data-ic="sparkles"></i></span>Tendencias de color</span><span class="sub2">Paletas que están marcando las bodas de 2026 y 2027</span></div><div id="trendBox"></div></div>
+      <div class="panel fold" data-fold="pin" style="margin-bottom:16px"><div class="ph"><span class="t"><span class="ib"><i data-ic="image"></i></span>Pinterest</span><span class="sub2">Sus tableros y pines dentro de la app</span></div><div id="pinBox" class="pinbox"></div></div>
+      <div class="panel fold" data-fold="ideas" style="margin-bottom:16px"><div class="ph"><span class="t"><span class="ib"><i data-ic="notes"></i></span>Ideas</span><span class="sub2">Notas, enlaces y notas de voz que ven los tres</span></div><div id="ideasBox" class="ideasbox"></div></div>
+      
     </section>
 
     <section class="view" id="details">
@@ -2749,11 +2818,13 @@ function renderInspo(){
   const pal=db.details.palette||[];
   $('palEdit').innerHTML=pal.map((p,i)=>`<div class="pal-item"><input type="color" value="${esc(p.hex)}" data-chg="palHex" data-i="${i}" aria-label="Color ${esc(p.name)}"><input type="text" value="${esc(p.name)}" data-chg="palName" data-i="${i}" aria-label="Nombre del color"><button type="button" class="x" data-act="palDel" data-i="${i}" aria-label="Quitar ${esc(p.name)}">${ic('x')}</button></div>`).join('')+(pal.length<8?`<div class="pal-item"><button type="button" class="pal-add" data-act="palAdd" aria-label="Agregar color">${ic('plus')}</button><span class="hint">Agregar</span></div>`:'');
   const counts={};db.inspo.forEach(i=>counts[i.cat]=(counts[i.cat]||0)+1);
-  $('inspoChips').innerHTML=['Todas',...INSPO_CATS.filter(c=>counts[c])].map(c=>`<button class="chip ${c===inspoCat?'on':''}" data-act="inspoCat" data-v="${c}">${c} <em>${c==='Todas'?db.inspo.length:counts[c]}</em></button>`).join('');
-  if(inspoCat!=='Todas'&&!counts[inspoCat])inspoCat='Todas';
-  const list=db.inspo.filter(i=>inspoCat==='Todas'||i.cat===inspoCat).slice().reverse();
-  $('mason').innerHTML=list.length?`<div class="mason">${list.map(i=>`<button type="button" class="mitem" data-act="openInspo" data-id="${i.id}"><img data-img="${i.id}" alt="${esc(i.note||i.cat)}" style="aspect-ratio:${i.w||4}/${i.h||3}"><span class="cap"><span class="tag">${esc(i.cat)}</span>${i.note?`<br>${esc(i.note)}`:''}</span></button>`).join('')}</div>`:`<div class="drop-zone">${ic('image')}<p style="margin:8px 0 12px">Suban fotos de vestidos, flores, decoración o lugares que les gusten. Se guardan en este navegador.</p><span class="btn primary filebtn">${ic('upload')}Subir fotos<input type="file" accept="image/*" multiple data-chg="inspoUpload" aria-label="Subir fotos"></span></div>`;
+  const nfav=db.inspo.filter(i=>(i.fav||[]).length).length;
+  $('inspoChips').innerHTML=['Todas',...(nfav?['❤ Favoritas']:[]),...INSPO_CATS.filter(c=>counts[c])].map(c=>`<button class="chip ${c===inspoCat?'on':''}" data-act="inspoCat" data-v="${c}">${c} <em>${c==='Todas'?db.inspo.length:c==='❤ Favoritas'?nfav:counts[c]}</em></button>`).join('');
+  if(inspoCat!=='Todas'&&!(inspoCat==='❤ Favoritas'?nfav:counts[inspoCat]))inspoCat='Todas';
+  const list=inspoList();
+  $('mason').innerHTML=list.length?`<div class="mason">${list.map(i=>`<button type="button" class="mitem" data-act="openInspo" data-id="${i.id}"><img data-img="${i.id}" alt="${esc(i.note||i.cat)}" style="aspect-ratio:${i.w||4}/${i.h||3}">${(i.notes||[]).length||(i.fav||[]).length?`<span class="mbadges">${(i.fav||[]).length?`<span class="mb fav">${ic('heart')}${(i.fav||[]).length}</span>`:''}${(i.notes||[]).length?`<span class="mb">💬 ${(i.notes||[]).length}</span>`:''}</span>`:''}<span class="cap"><span class="tag">${esc(i.cat)}</span>${i.note?`<br>${esc(i.note)}`:''}${(i.notes||[]).length?`<span class="mlast">“${esc((i.notes[i.notes.length-1].t||'').slice(0,70))}”</span>`:''}</span></button>`).join('')}</div>`:`<div class="drop-zone">${ic('image')}<p style="margin:8px 0 12px">Suban fotos de vestidos, flores, decoración o lugares que les gusten. Se guardan en este navegador.</p><span class="btn primary filebtn">${ic('upload')}Subir fotos<input type="file" accept="image/*" multiple data-chg="inspoUpload" aria-label="Subir fotos"></span></div>`;
   if(view==='inspo')hydrateImgs($('mason'));
+  if(typeof foldApply==='function')foldApply();if(document.getElementById('lbx')&&typeof lbxRender==='function')lbxRender();
 }
 
 /* ================= Datos ================= */
@@ -4306,6 +4377,55 @@ let REMSYNC_T=0;function remSyncSoon(){clearTimeout(REMSYNC_T);REMSYNC_T=setTime
 async function remSync(){if(isViewer()||!meId()||!(typeof chatOn==='function'&&chatOn())||!navigator.onLine)return;const list=remBuild(),h=remHashC(list);if(lsGet('al_remh')===h)return;
   try{const{status}=await capi('?op=remset',{method:'POST',body:JSON.stringify({rem:list,h})});if(status===200)lsSet('al_remh',h)}catch(e){}}
 
+/* Inspiración: secciones que se despliegan y visor de fotos con notas */
+const FOLD_DEF={gal:1,ideas:1,pal:0,trend:0,pin:0};
+const FOLD_NAMES=[['gal','Galería'],['ideas','Ideas'],['pal','Paleta'],['trend','Tendencias'],['pin','Pinterest']];
+const foldState=()=>{try{return Object.assign({},FOLD_DEF,JSON.parse(lsGet('al_fold')||'{}'))}catch(e){return{...FOLD_DEF}}};
+function foldSet(k,open){const s=foldState();s[k]=open?1:0;lsSet('al_fold',JSON.stringify(s));foldApply()}
+function foldApply(){const s=foldState();document.querySelectorAll('.fold[data-fold]').forEach(p=>{const k=p.dataset.fold,ph=p.querySelector(':scope>.ph');
+    if(ph&&!ph.querySelector('.fchev')){ph.insertAdjacentHTML('beforeend',`<button type="button" class="fchev" data-act="foldToggle" data-k="${k}" aria-label="Mostrar u ocultar">${ic('chevD')}</button>`);ph.dataset.act='foldToggle';ph.dataset.k=k}
+    const open=!!s[k];p.classList.toggle('closed',!open);const b=ph&&ph.querySelector('.fchev');if(b)b.setAttribute('aria-expanded',open)});
+  const fb=document.getElementById('foldBar');if(fb){const all=FOLD_NAMES.every(([k])=>s[k]);
+    fb.innerHTML=`<span class="fbl">Ver:</span>${FOLD_NAMES.map(([k,l])=>`<button type="button" class="fbp${s[k]?' on':''}" data-act="foldPick" data-k="${k}" aria-pressed="${!!s[k]}">${l}</button>`).join('')}<button type="button" class="fball" data-act="foldAll" data-v="${all?0:1}">${all?'Cerrar todo':'Abrir todo'}</button>`}
+  foldSums()}
+function foldSums(){const sum=(k,html)=>{const p=document.querySelector(`.fold[data-fold="${k}"]>.ph`);if(!p)return;let e=p.querySelector('.fsum');if(!e){e=document.createElement('span');e.className='fsum';p.querySelector('.fchev').before(e)}e.innerHTML=html};
+  const n=(db.inspo||[]).length,nn=(db.inspo||[]).reduce((a,i)=>a+((i.notes||[]).length),0);sum('gal',`${plural(n,'foto','fotos')}${nn?' · '+plural(nn,'nota','notas'):''}`);
+  sum('ideas',plural((db.ideas||[]).length,'idea','ideas'));sum('pal',(db.details.palette||[]).slice(0,6).map(p=>`<i style="background:${esc(p.hex)}"></i>`).join(''));sum('trend','');sum('pin',(db.details.pins||[]).length?plural((db.details.pins||[]).length,'enlace','enlaces'):'')}
+/* ---- Visor de fotos ---- */
+const LBX={ids:[],i:0,pin:null,pinMode:false,hi:null};
+function inspoList(){return db.inspo.filter(i=>inspoCat==='Todas'||(inspoCat==='❤ Favoritas'?(i.fav||[]).length:i.cat===inspoCat)).slice().reverse()}
+function inspoView(id){LBX.ids=inspoList().map(i=>i.id);LBX.i=Math.max(0,LBX.ids.indexOf(id));if(LBX.ids.indexOf(id)<0){LBX.ids=[id];LBX.i=0}LBX.pin=null;LBX.pinMode=false;LBX.hi=null;lbxRender(true)}
+const lbxCur=()=>db.inspo.find(i=>i.id===LBX.ids[LBX.i]);
+function lbxRender(first){const it=lbxCur();if(!it)return lbxClose();let el=document.getElementById('lbx');const ro=isViewer(),me=meId();
+  if(!el){el=document.createElement('div');el.id='lbx';el.className='lbx';el.setAttribute('role','dialog');el.setAttribute('aria-label','Foto de inspiración');document.body.appendChild(el);document.documentElement.classList.add('lbxopen');requestAnimationFrame(()=>el.classList.add('in'));lbxKeys(true)}
+  const notes=it.notes||[],pins=notes.filter(n=>n.x!=null),fav=(it.fav||[]),mine=fav.includes(me);
+  const pnum=n=>pins.indexOf(n)+1;
+  el.innerHTML=`<div class="lbtop"><button type="button" class="lbb" data-act="lbxClose" aria-label="Cerrar">${ic('x')}</button><span class="lbcnt">${LBX.i+1} de ${LBX.ids.length}</span>
+     <button type="button" class="lbb lbfav${mine?' on':''}" data-act="lbxFav" aria-label="${mine?'Quitar de favoritas':'Marcar como favorita'}" ${ro?'disabled':''}>${ic('heart')}${fav.length?`<small>${fav.length}</small>`:''}</button></div>
+   <div class="lbstage"><button type="button" class="lbnav prev" data-act="lbxPrev" aria-label="Foto anterior" ${LBX.i?'':'hidden'}>${ic('chevL')}</button>
+     <div class="lbimgw${LBX.pinMode?' picking':''}" id="lbImgW"><img data-img="${it.id}" alt="${esc(it.note||it.cat)}" draggable="false">
+       ${pins.map(n=>`<button type="button" class="lbpin${LBX.hi===n.id?' hi':''}" style="left:${n.x}%;top:${n.y}%" data-act="lbxHi" data-id="${n.id}" aria-label="Nota ${pnum(n)}">${pnum(n)}</button>`).join('')}
+       ${LBX.pin?`<span class="lbpin new" style="left:${LBX.pin.x}%;top:${LBX.pin.y}%">${pins.length+1}</span>`:''}</div>
+     <button type="button" class="lbnav next" data-act="lbxNext" aria-label="Foto siguiente" ${LBX.i<LBX.ids.length-1?'':'hidden'}>${ic('chevR')}</button></div>
+   <div class="lbsheet"><div class="lbmeta">${ro?`<span class="tag">${esc(it.cat)}</span>${it.note?`<p class="lbcap">${esc(it.note)}</p>`:''}`:`<select class="lbcat" data-chg="lbxCat" aria-label="Categoría">${selOpts(INSPO_CATS,it.cat)}</select><input class="lbcapin" data-chg="lbxCap" value="${esc(it.note)}" placeholder="Título o descripción de la foto" maxlength="120" aria-label="Descripción">`}</div>
+     <h4>Notas <span>${notes.length?notes.length:''}</span></h4>
+     <ul class="lbnotes">${notes.length?notes.map(n=>{const p=AUTHP[n.u]||{};return`<li class="${LBX.hi===n.id?'hi':''}" data-nid="${n.id}">${n.x!=null?`<button type="button" class="lbnum" data-act="lbxHi" data-id="${n.id}" aria-label="Ver en la foto">${pnum(n)}</button>`:`<span class="lbav" style="background:${p.tone||'#c9a15f'}">${esc(p.mono||'?')}</span>`}<div><b>${esc(p.name||'')}</b> <small>${esc(new Date(n.at).toLocaleDateString(LOCD(),{day:'numeric',month:'short'}))}</small><p>${esc(n.t)}</p></div>${n.u===me&&!ro?`<button type="button" class="lbdel" data-act="lbxNoteDel" data-id="${n.id}" aria-label="Borrar nota">${ic('x')}</button>`:''}</li>`}).join(''):`<li class="lbempty">${ro?'Aún no hay notas en esta foto.':'Escriban qué les gusta, qué cambiarían o a quién mostrársela. Con 📍 pueden marcar el punto exacto en la foto.'}</li>`}</ul>
+     ${ro?'':`<form class="lbcomp" id="lbComp"><button type="button" class="lbpinb${LBX.pinMode||LBX.pin?' on':''}" data-act="lbxPinMode" aria-label="Marcar un punto en la foto" title="Marcar un punto en la foto">📍</button><input name="t" maxlength="300" autocomplete="off" placeholder="${LBX.pin?'Nota para el punto '+(pins.length+1)+'…':LBX.pinMode?'Toquen la foto para marcar el punto':'Escribe una nota…'}"><button type="submit" class="lbsend" aria-label="Guardar nota">${ic('send')}</button></form>
+     <div class="lbfoot"><button type="button" class="btn sm redtext" data-act="lbxDel">${ic('trash')}Eliminar foto</button></div>`}</div>`;
+  hydrateImgs(el);const w=el.querySelector('#lbImgW');
+  w.addEventListener('click',e=>{if(!LBX.pinMode||e.target.closest('.lbpin'))return;const r=w.querySelector('img').getBoundingClientRect();const x=Math.round(((e.clientX-r.left)/r.width)*1000)/10,y=Math.round(((e.clientY-r.top)/r.height)*1000)/10;if(x<0||x>100||y<0||y>100)return;LBX.pin={x,y};LBX.pinMode=false;lbxRender();setTimeout(()=>{const i=document.querySelector('#lbComp input');i&&i.focus()},50)});
+  let sx=null;w.addEventListener('touchstart',e=>{sx=e.touches.length===1?e.touches[0].clientX:null},{passive:true});w.addEventListener('touchend',e=>{if(sx==null||LBX.pinMode)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60)dx<0?lbxGo(1):lbxGo(-1);sx=null},{passive:true});
+  const f=el.querySelector('#lbComp');if(f)f.addEventListener('submit',e=>{e.preventDefault();const t=f.t.value.trim();if(!t)return;const pin=LBX.pin;act(()=>{it.notes=it.notes||[];it.notes.push(Object.assign({id:uid(),u:me,t,at:Date.now()},pin?{x:pin.x,y:pin.y}:{}))},'');LBX.pin=null;lbxRender()});
+  const cat=el.querySelector('.lbcat');if(cat)cat.addEventListener('change',()=>act(()=>{it.cat=cat.value},'Categoría actualizada'));
+  const cap=el.querySelector('.lbcapin');if(cap)cap.addEventListener('change',()=>act(()=>{it.note=cap.value.trim()},'Descripción guardada'))}
+function lbxGo(d){const n=LBX.i+d;if(n<0||n>=LBX.ids.length)return;LBX.i=n;LBX.pin=null;LBX.pinMode=false;LBX.hi=null;lbxRender()}
+function lbxKeys(on){if(on){LBX.kh=e=>{if(e.target.matches('input,select,textarea'))return;if(e.key==='Escape')lbxClose();if(e.key==='ArrowRight')lbxGo(1);if(e.key==='ArrowLeft')lbxGo(-1)};document.addEventListener('keydown',LBX.kh)}else if(LBX.kh)document.removeEventListener('keydown',LBX.kh)}
+function lbxClose(){const el=document.getElementById('lbx');lbxKeys(false);document.documentElement.classList.remove('lbxopen');if(el){el.classList.remove('in');setTimeout(()=>el.remove(),200)}}
+function lbxHi(id){LBX.hi=LBX.hi===id?null:id;lbxRender();const li=document.querySelector(`#lbx [data-nid="${id}"]`);li&&li.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function lbxFav(){const it=lbxCur(),me=meId();if(!it)return;act(()=>{it.fav=it.fav||[];it.fav=it.fav.includes(me)?it.fav.filter(u=>u!==me):[...it.fav,me]},'');lbxRender()}
+function lbxNoteDel(id){const it=lbxCur();if(!it)return;act(()=>{it.notes=(it.notes||[]).filter(n=>n.id!==id)},'Nota borrada',{undo:true});lbxRender()}
+function lbxDel(){const it=lbxCur();if(!it)return;confirmBox('Eliminar foto','¿Eliminar esta foto y sus notas?','Eliminar',()=>{act(()=>{db.inspo=db.inspo.filter(x=>x!==it)},'Foto eliminada',{undo:true});LBX.ids=LBX.ids.filter(x=>x!==it.id);if(!LBX.ids.length)return lbxClose();LBX.i=Math.min(LBX.i,LBX.ids.length-1);lbxRender()})}
+
 /* ================= Diseñador: dibujo de mesas ================= */
 let planColor='deco',lastTheme='clasica';
 function centerSVG(st,cx,cy,R,layout,W){
@@ -4742,7 +4862,7 @@ const A={
   editTL:a=>tlModal(+a.dataset.id),
   delTL:a=>{const t=byId(db.timeline,a);if(!t)return;$('modal').close();act(()=>{db.timeline=db.timeline.filter(x=>x!==t)},`Eliminaste "${t.name}"`,{undo:true})},
   tlTemplate:()=>act(()=>{TL_TEMPLATE.forEach(([time,dur,name])=>db.timeline.push({id:uid(),time,dur,name,owner:'',note:''}))},'Horario sugerido agregado. Ajústenlo a su gusto.',{undo:true}),
-  inspoCat:a=>{inspoCat=a.dataset.v;renderInspo()},openInspo:a=>inspoModal(+a.dataset.id),
+  inspoCat:a=>{inspoCat=a.dataset.v;renderInspo()},openInspo:a=>inspoView(+a.dataset.id),foldToggle:a=>{const k=a.dataset.k;foldSet(k,!foldState()[k])},foldPick:a=>{const k=a.dataset.k;foldSet(k,!foldState()[k])},foldAll:a=>{const v=a.dataset.v==='1';lsSet('al_fold',JSON.stringify(Object.fromEntries(FOLD_NAMES.map(([k])=>[k,v?1:0]))));foldApply()},lbxClose:()=>lbxClose(),lbxPrev:()=>lbxGo(-1),lbxNext:()=>lbxGo(1),lbxFav:()=>lbxFav(),lbxHi:a=>lbxHi(a.dataset.id),lbxNoteDel:a=>lbxNoteDel(a.dataset.id),lbxDel:()=>lbxDel(),lbxPinMode:()=>{if(LBX.pin){LBX.pin=null;LBX.pinMode=false}else LBX.pinMode=!LBX.pinMode;lbxRender()},
   delInspo:a=>{const it=byId(db.inspo,a);if(!it)return;$('modal').close();act(()=>{db.inspo=db.inspo.filter(x=>x!==it)},'Foto eliminada',{undo:true})},
   palAdd:()=>act(()=>{db.details.palette.push({hex:'#d8c3a5',name:'Nuevo color'})}),
   palDel:a=>{const i=+a.dataset.i;act(()=>{db.details.palette.splice(i,1)},'Color quitado',{undo:true})}
