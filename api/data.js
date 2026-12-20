@@ -128,7 +128,7 @@ async function remRead() { if (RT) { const x = await R('GET', 'rem').catch(() =>
 async function remWrite(doc) { const txt = JSON.stringify(doc); if (RT) { await R('SET', 'rem', txt); return; } await put(REM, txt, { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' }); }
 function remClean(list) {
   if (!Array.isArray(list)) return null;
-  return list.slice(0, 400).filter(x => x && x.k && +x.at && Array.isArray(x.to)).map(x => ({ k: String(x.k).slice(0, 60), at: +x.at, t: String(x.t || '').slice(0, 90), b: String(x.b || '').slice(0, 160), to: x.to.filter(u => PEOPLE[u]), u: /^\/[\w\/#?=&.-]*$/.test(x.u || '') ? x.u : '/#/calendar' })).filter(x => x.to.length);
+  return list.slice(0, 400).filter(x => x && x.k && +x.at && Array.isArray(x.to)).map(x => ({ k: String(x.k).slice(0, 60), at: +x.at, t: String(x.t || '').slice(0, 90), b: String(x.b || '').slice(0, 160), to: x.to.filter(u => PEOPLE[u]), u: /^\/[\w\/#?=&.-]*$/.test(x.u || '') ? x.u : '/#/calendar', kind: ['tasks', 'pays', 'citas', 'count', 'week', 'own'].includes(x.kind) ? x.kind : 'own' })).filter(x => x.to.length);
 }
 const remHash = list => { let h = 0; const s = JSON.stringify(list); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };
 // El reloj de recordatorios corre en GitHub Actions; GitHub firma un token (OIDC) que verificamos aquí, sin claves guardadas.
@@ -155,7 +155,7 @@ async function remTick() {
   let sent = 0;
   for (const [u, xs] of Object.entries(byUser)) {
     const one = xs.length === 1 ? xs[0] : null;
-    const payload = JSON.stringify(one ? { rem: 1, title: one.t, body: one.b, url: one.u, tag: 'rem-' + one.k } : { rem: 1, title: `🔔 ${xs.length} recordatorios de la boda`, body: xs.map(x => x.t.replace(/^\S+\s/, '')).join(' · ').slice(0, 170), url: '/#/calendar', tag: 'rem-' + now });
+    const payload = JSON.stringify(one ? { rem: 1, k: one.k, alarm: ['pays', 'citas', 'own'].includes(one.kind), title: one.t, body: one.b, url: one.u, tag: 'rem-' + one.k } : { rem: 1, alarm: xs.some(x => ['pays', 'citas', 'own'].includes(x.kind)), title: `🔔 ${xs.length} recordatorios de la boda`, body: xs.map(x => x.t.replace(/^\S+\s/, '')).join(' · ').slice(0, 170), url: '/#/calendar', tag: 'rem-' + now });
     sent += await pushTo([u], payload, P);
   }
   due.forEach(x => { doc.sent[x.k] = now; });
@@ -261,7 +261,7 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true });
     }
     // Chat: grupo de los tres o chats directos entre dos
-    if (['chat', 'chats', 'media', 'vapid', 'pushsub', 'pushoff', 'upload', 'groupset', 'groupdel', 'ice', 'sig', 'sigpoll'].includes(op)) {
+    if (['chat', 'chats', 'media', 'vapid', 'pushsub', 'pushoff', 'upload', 'groupset', 'groupdel', 'ice', 'sig', 'sigpoll', 'remset', 'pushtest'].includes(op)) {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar el chat.' });
       const CONVS = { grupo: ['andrea', 'leo', 'planner'], 'andrea-leo': ['andrea', 'leo'], 'andrea-planner': ['andrea', 'planner'], 'leo-planner': ['leo', 'planner'] };
       const cpath = c => c === 'grupo' ? 'boda/chat.json' : `boda/chat-${c.replace(/[^a-z0-9-]/g, '')}.json`;
@@ -335,9 +335,16 @@ export default async function handler(req, res) {
         return send(res, 200, { msgs: msgs.filter(x => x.at >= after && now - x.at < 90000), now });
       }
       if (op === 'vapid') { const v = await vapidKeys(); return send(res, 200, { key: v.publicKey }); }
+      if (op === 'remset' && req.method === 'POST') {
+        const b = await readBody(req); const list = remClean(b.rem), h = String(b.h || '').slice(0, 20);
+        if (!list || !h) return send(res, 400, { error: 'Lista no válida.' });
+        const doc = await remRead(); if (doc.h === h) return send(res, 200, { ok: true, same: true });
+        doc.list = list; doc.h = h; doc.sent = doc.sent || {}; await remWrite(doc);
+        return send(res, 200, { ok: true, n: list.length });
+      }
       if (op === 'pushtest' && req.method === 'POST') {
         if (!me) return send(res, 400, { error: 'Entren con su clave personal.' });
-        const n = await pushTo([me], JSON.stringify({ rem: 1, title: '🔔 Prueba de recordatorio', body: 'Así les llegarán los avisos de la boda.', url: '/#/calendar', tag: 'rem-test' }));
+        const n = await pushTo([me], JSON.stringify({ rem: 1, alarm: true, title: '🔔 Prueba de recordatorio', body: 'Así les llegarán los avisos de la boda.', url: '/#/calendar', tag: 'rem-test' }));
         return send(res, 200, n ? { sent: n } : { sent: 0, error: 'Este teléfono no tiene las notificaciones registradas. Tóquen "Activar notificaciones".' });
       }
       if (op === 'pushsub' && req.method === 'POST') {
