@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261220091121";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261220095305";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -1866,6 +1866,14 @@ img.stk{width:100%;height:auto;display:block;aspect-ratio:1}
 .viewer .vhead .actions,.viewer [data-act="quick"],.viewer [data-view="mine"],.viewer [data-act="grpNew"],.viewer [data-act="grpEdit"],.viewer [data-act="stkMake"],.viewer .stkdel{display:none!important}
 .viewer .mform .merr{color:var(--muted);font-weight:600}
 .viewer .hero-actions{display:none!important}
+/* Encabezado del chat: nunca más ancho que la pantalla */
+.chead{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}
+.chead .chtxt{flex:1 1 auto;min-width:0}
+.chead .chtxt b,.chead .chtxt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chead>.icon-btn,.chead>.cback,.chead>.cav{flex:0 0 auto}
+@media(max-width:430px){.chead{gap:6px!important}.chead>.icon-btn{width:36px;height:36px}.chead .cav.md{width:38px;height:38px}}
+#chat,.chatwrap,.cpane,.cconv{max-width:100%;min-width:0}
+.chatwrap>*,.chatpane,.chatpane>.chat{min-width:0!important;max-width:100%}.chatpane{overflow:hidden}
 </style>
 </head>
 <body>
@@ -3797,7 +3805,7 @@ function renderConv(scroll,fresh){const pane=document.getElementById('chatPane')
     html+=`<div class="cmsg${mine?' me':''}${first?' first':''}${m.pending?' pend':''}${m.kind==='sticker'?' isstk':''}${m.kind==='call'?' iscall':''}">${!mine&&(c==='grupo'||CGRP[c])?(first?chatAv(m.u):'<span class="cav sp"></span>'):''}<div class="cbub">${first&&!mine&&(c==='grupo'||CGRP[c])?`<b class="cwho" style="color:${WA_NAME[m.u]||'#7a5af8'}">${esc((AUTHP[m.u]||{}).name||'')}</b>`:''}${body}${m.text?`<p>${linkify(m.text)}</p>`:''}<time>${m.pending?'🕓':chatTime(m.at)}${mine&&!m.pending?`<i class="tk${Object.entries(D.reads).some(([u,t])=>u!==me&&t>=m.at)?' seen':''}">✓✓</i>`:''}</time></div></div>`});
   const lastMine=[...D.msgs].reverse().find(m=>m.u===me&&!m.pending);let seen='';if(lastMine){const who=Object.entries(D.reads).filter(([u,t])=>u!==me&&t>=lastMine.at).map(([u])=>(AUTHP[u]||{}).name).filter(Boolean);if(who.length)seen=`<div class="cseen">Visto${c==='grupo'?' por '+who.join(' y '):''}</div>`}
   const L=pane.querySelector('.clist'),atBottom=L.scrollHeight-L.scrollTop-L.clientHeight<80;
-  L.innerHTML=D.msgs.length?html+seen:`<div class="cempty"><span class="waenc">🔒 Los mensajes de este chat solo los ven ${c==='grupo'?'Andrea, Leo y la wedding planner':'ustedes dos'}.</span></div>`;
+  L.innerHTML=D.msgs.length?html+seen:`<div class="cempty"><span class="waenc">🔒 Los mensajes de este chat solo los ven ${c==='grupo'?'Andrea, Leo y la wedding planner':CGRP[c]?'las personas de este grupo':'ustedes dos'}.</span></div>`;
   cstkFill(L);L.querySelectorAll('img.cimg').forEach(im=>{if(!im.getAttribute('src')){const id=im.dataset.id;mediaGet(id).then(d=>{if(d)im.src=d})}});
   if(scroll!==false&&(atBottom||scroll===true))L.scrollTop=L.scrollHeight}
 async function mediaGet(id){if(CH.media[id])return CH.media[id];try{const{status,j}=await capi('?op=media&id='+id);if(status===200){CH.media[id]=j.data;return j.data}}catch(e){}return''}
