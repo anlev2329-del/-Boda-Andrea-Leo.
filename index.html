@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261220085528";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261220085616";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -3497,7 +3497,7 @@ function cerText(){const L=CER_PARTS.map(([k,l])=>{const c=cerGet(k);return c?`$
 function copyText(t,ok){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(ok)).catch(()=>openModal({title:'Copiar',submit:'Listo',body:`<textarea rows="12" readonly>${esc(t)}</textarea>`,onSubmit:()=>{}}))}
 
 /* Inicio de sesión: Andrea, Leo y la wedding planner */
-const AUTHP={andrea:{name:'Andrea',mono:'A',tone:'#b98f4e'},leo:{name:'Leo',mono:'L',tone:'#25476f'},planner:{name:'Wedding planner',mono:'WP',tone:'#2c7a87'},mama:{name:'Mamá de Andrea',mono:'M',tone:'#a8577a',ro:1}};
+const AUTHP={andrea:{name:'Andrea',mono:'A',tone:'#b98f4e'},leo:{name:'Leo',mono:'L',tone:'#25476f'},planner:{name:'Wedding planner',mono:'WP',tone:'#2c7a87'},mama:{name:'Ligia Mizuno',mono:'LM',tone:'#a8577a',ro:1}};
 const isViewer=()=>!!(AUTHP[meId()]||{}).ro;
 const LOGIN={users:null,pick:null,mode:'login',busy:false,err:''};
 function meId(){return lsGet('al_user')}
@@ -3530,7 +3530,7 @@ function changeKeyModal(){openModal({allowViewer:true,title:'Cambiar mi clave',s
   onSubmit:d=>{if(d.key!==d.key2)return'Las dos claves nuevas no coinciden.';fetch('/api/data?op=userset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:meId(),old:d.old,key:d.key})}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j.error);lsSet(CK,d.key);CLOUD.key=d.key;toast('Clave cambiada')})).catch(e=>toast(e.message||'No se pudo cambiar'))}})}
 function renderMe(){document.querySelectorAll('.mechip').forEach(x=>x.remove());const id=meId();document.documentElement.classList.toggle('viewer',!!(AUTHP[id]||{}).ro);if(!id||!AUTHP[id])return;const a=AUTHP[id];
   document.querySelectorAll('.cloudbtn').forEach(b=>{const c=document.createElement('button');c.type='button';c.className='mechip';c.dataset.act='meMenu';c.title=a.name;c.setAttribute('aria-label','Cuenta de '+a.name);c.style.setProperty('--t',a.tone);const av=avatars()[id];if(av){c.style.backgroundImage=`url(${av})`;c.classList.add('ph')}else c.textContent=a.mono;b.parentNode.insertBefore(c,b)})}
-function meMenu(anchor){openMenu(anchor,meName(),[['camera','Cambiar mi foto','avPick'],...(avatars()[meId()]?[['trash','Quitar mi foto','avDel']]:[]),['key','Cambiar mi clave','meKey'],...(['andrea','leo'].includes(meId())?[['users','Clave de Mamá de Andrea','momKey']]:[]),['logout','Cerrar sesión','meOut']])}
+function meMenu(anchor){openMenu(anchor,meName(),[['camera','Cambiar mi foto','avPick'],...(avatars()[meId()]?[['trash','Quitar mi foto','avDel']]:[]),['key','Cambiar mi clave','meKey'],...(['andrea','leo'].includes(meId())?[['users','Clave de Ligia Mizuno','momKey']]:[]),['logout','Cerrar sesión','meOut']])}
 function authInit(){if(loginNeeded()){renderLogin();loginLoad();return true}renderMe();avLoad();if(lsGet('al_hello')){lsSet('al_hello',null);setTimeout(()=>toast('Hola, '+meName()),600)}return false}
 /* Foto de perfil */
 function avatars(){try{return JSON.parse(lsGet('al_avatars')||'{}')}catch(e){return{}}}
@@ -3541,10 +3541,10 @@ function avPick(){let inp=document.getElementById('avInput');if(inp)inp.remove()
 async function avSquare(file){if(window.createImageBitmap){try{const bm=await createImageBitmap(file),s=Math.min(bm.width,bm.height),c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(bm,(bm.width-s)/2,(bm.height-s)/2,s,s,0,0,320,320);return c.toDataURL('image/jpeg',.82)}catch(e){}}return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,320,320);res(c.toDataURL('image/jpeg',.82))};im.src=fr.result};fr.readAsDataURL(file)})}
 async function avDel(){try{await capi('?op=avatar',{method:'POST',body:JSON.stringify({img:''})});const av=avatars();delete av[meId()];lsSet('al_avatars',JSON.stringify(av));renderMe();toast('Foto quitada')}catch(e){}}
 
-/* Clave para Mamá de Andrea (solo lectura + chat). La crean Andrea o Leo con la clave de la boda. */
-function momKeyModal(){openModal({title:'Clave de Mamá de Andrea',submit:'Guardar clave',body:`<p class="muted" style="margin-top:0">Con esta clave, la mamá de Andrea puede ver toda la boda y usar el chat, pero no puede cambiar nada. Luego entra en su teléfono eligiendo <b>Mamá de Andrea</b>.</p><input type="text" autocomplete="username" value="Mamá de Andrea · Boda A&L" hidden><div class="fgrid">${fld('Clave de la boda','<input type="password" name="master" autocomplete="off" required>','full')}${fld('Nueva clave para ella','<input type="text" name="key" autocomplete="new-password" minlength="6" required placeholder="Mínimo 6 caracteres">','full')}</div>`,
+/* Clave para Ligia Mizuno (solo lectura + chat). La crean Andrea o Leo con la clave de la boda. */
+function momKeyModal(){openModal({title:'Clave de Ligia Mizuno',submit:'Guardar clave',body:`<p class="muted" style="margin-top:0">Con esta clave, Ligia Mizuno puede ver toda la boda y usar el chat, pero no puede cambiar nada. Luego entra en su teléfono eligiendo <b>Ligia Mizuno</b>.</p><input type="text" autocomplete="username" value="Ligia Mizuno · Boda A&L" hidden><div class="fgrid">${fld('Clave de la boda','<input type="password" name="master" autocomplete="off" required>','full')}${fld('Nueva clave para ella','<input type="text" name="key" autocomplete="new-password" minlength="6" required placeholder="Mínimo 6 caracteres">','full')}</div>`,
   onSubmit(d){if(!d.master)return'Escriban la clave de la boda.';if((d.key||'').length<6)return'La clave debe tener al menos 6 caracteres.';
-    (async()=>{try{const r=await fetch('/api/data?op=userset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:'mama',key:d.key,master:d.master})});const j=await r.json().catch(()=>({}));toast(r.ok?'Listo. Compártanle la clave a la mamá de Andrea.':j.error||'No se pudo guardar la clave.',r.ok?{}:{tone:'bad'})}catch(e){toast('Sin conexión. Intenten de nuevo.',{tone:'bad'})}})()}})}
+    (async()=>{try{const r=await fetch('/api/data?op=userset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:'mama',key:d.key,master:d.master})});const j=await r.json().catch(()=>({}));toast(r.ok?'Listo. Compártanle la clave a Ligia.':j.error||'No se pudo guardar la clave.',r.ok?{}:{tone:'bad'})}catch(e){toast('Sin conexión. Intenten de nuevo.',{tone:'bad'})}})()}})}
 
 /* Mi espacio: privado por persona */
 const MINE_CATS={andrea:['Vestido','Accesorios','Zapatos','Joyas','Velo y tocado','Peinado y maquillaje','Ramo','Lencería','Pruebas y citas','Otros'],
@@ -4206,7 +4206,7 @@ function callInit(){if(CALL.inited)return;CALL.inited=true;
 const REM_KINDS=[['tasks','Tareas del checklist','El día antes y el mismo día de la fecha límite','checks'],['pays','Pagos','3 días antes y el día del pago','wallet'],['citas','Citas y visitas','La noche anterior y 1 hora antes','calendar'],['count','Cuenta regresiva','Faltan 180, 100, 60, 30, 15, 7, 3 y 1 días','rings'],['week','Resumen de la semana','Los lunes a las 8:00 a. m.','calendar']];
 const REM_LEADS=[[0,'A la hora'],[15,'15 minutos antes'],[60,'1 hora antes'],[180,'3 horas antes'],[1440,'1 día antes'],[10080,'1 semana antes']];
 const REM_REP=[['none','No se repite'],['daily','Cada día'],['weekly','Cada semana'],['monthly','Cada mes']];
-const REM_PEOPLE=[['andrea','Andrea'],['leo','Leo'],['planner','Wedding planner'],['mama','Mamá de Andrea']];
+const REM_PEOPLE=[['andrea','Andrea'],['leo','Leo'],['planner','Wedding planner'],['mama','Ligia Mizuno']];
 const remPrefs=u=>Object.assign({tasks:true,pays:true,citas:true,count:true,week:true},((db.details||{}).remPrefs||{})[u]||{});
 const remAt=(date,time)=>{const[y,m,d]=date.split('-').map(Number);const[h,mi]=(time||'08:00').split(':').map(Number);return Date.UTC(y,m-1,d,h+5,mi)}; // hora de Colombia (UTC-5)
 const remShift=(date,n)=>{const[y,m,d]=date.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10)};

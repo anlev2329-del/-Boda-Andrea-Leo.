@@ -7,7 +7,7 @@ import webpush from 'web-push';
 const DATA = 'boda/data.json';
 const AUTH = 'boda/auth.json';
 const USERS = 'boda/users.json';
-const PEOPLE = { andrea: 'Andrea', leo: 'Leo', planner: 'Wedding planner', mama: 'Mamá de Andrea' };
+const PEOPLE = { andrea: 'Andrea', leo: 'Leo', planner: 'Wedding planner', mama: 'Ligia Mizuno' };
 // Usuarios de solo lectura: ven la boda y usan el chat, pero no cambian nada.
 const READONLY = new Set(['mama']);
 const RO_OPS = new Set(['', 'head', 'avatars', 'avatar', 'chat', 'chats', 'media', 'vapid', 'pushsub', 'pushoff', 'upload', 'ice', 'sig', 'sigpoll', 'pushtest']);
