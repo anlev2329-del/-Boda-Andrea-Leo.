@@ -106,7 +106,8 @@ export default async function handler(req, res) {
     // Perfiles: Andrea, Leo y la wedding planner, cada uno con su clave
     if (req.method === 'GET' && op === 'users') {
       const u = await readUsers(true);
-      return send(res, 200, { users: Object.entries(PEOPLE).map(([id, name]) => ({ id, name, hasKey: !!u[id] })) });
+      const av = (await readJSON('boda/avatars.json').catch(() => null))?.json || {};
+      return send(res, 200, { users: Object.entries(PEOPLE).map(([id, name]) => ({ id, name, hasKey: !!u[id], avatar: av[id] || '' })) });
     }
     if (req.method === 'POST' && op === 'login') {
       const { user, key } = await readBody(req).catch(() => ({}));
