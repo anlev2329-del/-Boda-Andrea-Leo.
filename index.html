@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1a2d">
-<script>const BUILD="20261219194038";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>const BUILD="20261219194336";try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -2392,7 +2392,7 @@ function renderVenues(){
   const cmp=typeof vCompareHTML==='function'?vCompareHTML():'';
   if(venueMode==='cards'){
     box.innerHTML=cmp+`<div class="vgrid">${list.map(v=>{const pp=v.price&&hc?v.price/hc:0,ch=v.status==='Elegido';return`<article class="vcard${ch?' chosen':''}${v.status==='Descartado'?' out':''}"><header><div class="vtop"><h4>${esc(v.name)}</h4><select data-chg="vnStatus" data-id="${v.id}" aria-label="Estado de ${esc(v.name)}">${selOpts(VENUE_ST,v.status)}</select></div><div class="sub">${stars(v.rating,'rateVenue',v.id)}${v.location?`<span>${ic('pin')} ${esc(v.location)}</span>`:''}</div></header>
-      <div class="vbody">${typeof vScore==='function'&&vScore(v,db.venues)!=null?`<div class="vsc"><b>${vScore(v,db.venues)}</b>/100<small>${vEvals(v).length} ${vEvals(v).length>1?'calificaciones':'calificación'}</small></div>`:''}<div class="vprice">${v.price?moneyShort(v.price):'<span style="font-size:20px;color:var(--faint)">Sin cotización</span>'}${pp?`<small>≈ ${moneyShort(pp)} por persona</small>`:''}</div>
+      <div class="vbody">${typeof vScore==='function'&&vScore(v,db.venues)!=null?`<div class="vsc"><b>${vScore(v,db.venues)}</b>/100<small>${vEvals(v).length?vEvals(v).length+' '+(vEvals(v).length>1?'calificaciones':'calificación'):'calificación general'}</small></div>`:''}<div class="vprice">${v.price?moneyShort(v.price):'<span style="font-size:20px;color:var(--faint)">Sin cotización</span>'}${pp?`<small>≈ ${moneyShort(pp)} por persona</small>`:''}</div>
       <div class="vfacts">${v.capacity?`<span class="tag">${ic('users')}Hasta ${v.capacity} personas</span>`:''}${v.capacity&&hc&&v.capacity<hc?'<span class="tag bad">Capacidad menor a sus invitados</span>':''}${v.visit?`<span class="tag sea">${ic('calendar')}Visita ${fmtShort(v.visit)}</span>`:''}</div>
       <div class="inc">${INCLUDES.map(i=>`<span class="${v.includes.includes(i)?'y':''}">${v.includes.includes(i)?ic('check'):''}${i}</span>`).join('')}</div>
       ${v.pros?`<p class="pc"><b style="color:var(--ok)">A favor:</b> ${esc(v.pros)}</p>`:''}${v.cons?`<p class="pc"><b style="color:var(--bad)">En contra:</b> ${esc(v.cons)}</p>`:''}</div>
@@ -3513,7 +3513,8 @@ const lc=s=>s.charAt(0).toLowerCase()+s.slice(1);
 const EVALERS=['andrea','leo','planner'];
 function vEvals(v){return Object.entries(v.evals||{}).filter(([u,e])=>AUTHP[u]&&e&&e.c)}
 function vCrit(v,k){const xs=vEvals(v).map(([,e])=>+e.c[k]).filter(n=>n>0);return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0}
-function vAvg(v){const xs=VCRIT.map(([k])=>vCrit(v,k)).filter(Boolean);return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0}
+function vAvg(v){const xs=VCRIT.map(([k])=>vCrit(v,k)).filter(Boolean);return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:(+v.rating||0)}
+const vBasis=v=>{const n=vEvals(v).length;return n?`según ${n} ${n>1?'personas':'persona'}`:'según la calificación general'};
 function vScore(v,list){const hc=headcount(),avg=vAvg(v);if(!avg)return null;
   const priced=list.filter(x=>x.price>0&&x.status!=='Descartado'),min=priced.length?Math.min(...priced.map(x=>x.price)):0;
   const price=v.price>0&&min?min/v.price:null,cap=v.capacity&&hc?(v.capacity>=hc?1:v.capacity/hc):null,inc=(v.includes||[]).length/INCLUDES.length;
@@ -3529,9 +3530,9 @@ function vCompareHTML(){const list=db.venues.filter(v=>v.status!=='Descartado');
   const P=[];
   if(!rated.length)P.push(`Todavía no hay calificaciones. Después de cada visita, toquen <b>Calificar visita</b> en el lugar: cada uno pone su puntaje y opinión, y aquí aparece la comparación.`);
   else{const top=sc[0],nm=x=>`<b>${esc(x.v.name)}</b>`;
-    if(sc.length===1)P.push(`Solo ${nm(top)} tiene calificaciones (${top.s}/100, promedio ${top.a.toFixed(1)} de 5 según ${top.n} ${top.n>1?'personas':'persona'}). Califiquen los demás lugares para comparar.`);
+    if(sc.length===1)P.push(`Solo ${nm(top)} tiene calificación (${top.s}/100, ${top.a.toFixed(1)} de 5 ${vBasis(top.v)}).${top.v.pros?` A favor: ${esc(top.v.pros)}.`:''}${top.v.cons?` En contra: ${esc(top.v.cons)}.`:''} Agreguen y califiquen otros lugares para comparar.`);
     else{const sec=sc[1],gap=top.s-sec.s;
-      let t=`${nm(top)} es el mejor calificado con <b>${top.s}/100</b> (promedio ${top.a.toFixed(1)} de 5 según ${top.n} ${top.n>1?'personas':'persona'})`;t+=gap<=3?`, prácticamente empatado con ${nm(sec)} (${sec.s}/100).`:`, ${gap} puntos por encima de ${nm(sec)} (${sec.s}/100).`;P.push(t);
+      let t=`${nm(top)} es el mejor calificado con <b>${top.s}/100</b> (promedio ${top.a.toFixed(1)} de 5 ${vBasis(top.v)})`;t+=gap<=3?`, prácticamente empatado con ${nm(sec)} (${sec.s}/100).`:`, ${gap} puntos por encima de ${nm(sec)} (${sec.s}/100).`;P.push(t);
       const wins=VCRIT.map(([k,l])=>{const vals=sc.map(x=>({x,c:vCrit(x.v,k)})).filter(y=>y.c);if(vals.length<2)return null;vals.sort((a,b)=>b.c-a.c);return vals[0].c>vals[1].c?{k,l,x:vals[0].x,c:vals[0].c}:null}).filter(Boolean);
       const tw=wins.filter(w=>w.x===top).map(w=>lc(w.l));if(tw.length)P.push(`Donde más se destaca ${nm(top)}: ${tw.slice(0,3).join(', ').replace(/, ([^,]*)$/,' y $1')}.`);
       const ow=wins.filter(w=>w.x!==top);if(ow.length)P.push(ow.slice(0,3).map(w=>`En ${lc(w.l)} gana ${nm(w.x)} (${w.c.toFixed(1)} de 5)`).join('. ')+'.');}
@@ -3541,19 +3542,19 @@ function vCompareHTML(){const list=db.venues.filter(v=>v.status!=='Descartado');
     const dis=sc.find(x=>{const avgs=vEvals(x.v).map(([,e])=>{const v=Object.values(e.c);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0}).filter(Boolean);return avgs.length>1&&Math.max(...avgs)-Math.min(...avgs)>=1.5});
     if(dis)P.push(`Hay opiniones divididas sobre ${nm(dis)}: vale la pena hablarlo antes de decidir.`);
     const unr=list.filter(v=>!vAvg(v));if(unr.length)P.push(`${unr.map(v=>esc(v.name)).join(', ')} ${unr.length>1?'no tienen':'no tiene'} calificaciones todavía, así que no entra${unr.length>1?'n':''} en la comparación.`);
-    const miss=EVALERS.filter(u=>sc.some(x=>!(x.v.evals||{})[u]));if(miss.length)P.push(`Falta que ${miss.map(u=>AUTHP[u].name).join(' y ')} ${miss.length>1?'califiquen':'califique'} algunos lugares; la recomendación mejora con las tres opiniones.`)}
+    const miss=EVALERS.filter(u=>sc.some(x=>!(x.v.evals||{})[u]));const nm2=u=>u==='planner'?'la wedding planner':AUTHP[u].name,jn=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:a[0];if(miss.length===3)P.push('Para afinar la recomendación, cada uno puede tocar <b>Calificar visita</b> en los lugares y poner su puntaje por criterio y su opinión.');else if(miss.length)P.push(`Falta que ${jn(miss.map(nm2))} ${miss.length>1?'califiquen':'califique'} algunos lugares; la recomendación mejora con las tres opiniones.`)}
   const cols=sc.length?sc:list.map(v=>({v,s:null,a:0,n:0}));
   const best=k=>{const vals=cols.map(x=>vCrit(x.v,k));const m=Math.max(...vals);return m>0?m:null};
   const table=rated.length?`<div class="tablewrap"><table class="dtable vcmp"><thead><tr><th></th>${cols.map(x=>`<th>${esc(x.v.name)}</th>`).join('')}</tr></thead><tbody>
    <tr class="tot"><td>Puntaje</td>${cols.map((x,i)=>`<td>${x.s!=null?`<b>${x.s}</b><small>/100</small>${i===0&&cols.length>1?' 🏆':''}`:'—'}</td>`).join('')}</tr>
    ${VCRIT.map(([k,l])=>{const b=best(k);return`<tr><td>${l}</td>${cols.map(x=>{const c=vCrit(x.v,k);return`<td class="${c&&c===b&&cols.length>1?'win':''}">${c?c.toFixed(1):'—'}</td>`}).join('')}</tr>`}).join('')}
-   <tr><td>Precio</td>${cols.map(x=>`<td>${x.v.price?moneyShort(x.v.price):'—'}</td>`).join('')}</tr><tr><td>Por persona</td>${cols.map(x=>`<td>${x.v.price&&hc?moneyShort(x.v.price/hc):'—'}</td>`).join('')}</tr>
+   <tr><td>Calificación general</td>${cols.map(x=>`<td>${x.v.rating?'★'.repeat(x.v.rating):'—'}</td>`).join('')}</tr><tr><td>Precio</td>${cols.map(x=>`<td>${x.v.price?moneyShort(x.v.price):'—'}</td>`).join('')}</tr><tr><td>Por persona</td>${cols.map(x=>`<td>${x.v.price&&hc?moneyShort(x.v.price/hc):'—'}</td>`).join('')}</tr>
    <tr><td>Capacidad</td>${cols.map(x=>`<td class="${x.v.capacity&&hc&&x.v.capacity<hc?'bad':''}">${x.v.capacity||'—'}</td>`).join('')}</tr><tr><td>Incluye</td>${cols.map(x=>`<td>${(x.v.includes||[]).length} de ${INCLUDES.length}</td>`).join('')}</tr>
    <tr><td>Calificaron</td>${cols.map(x=>`<td>${vEvals(x.v).map(([u])=>chatAv?chatAv(u,'xs'):u).join('')||'—'}</td>`).join('')}</tr></tbody></table></div>`:'';
-  const ops=sc.flatMap(x=>vEvals(x.v).filter(([,e])=>e.note).map(([u,e])=>({x,u,e})));
+  const ops=sc.flatMap(x=>vEvals(x.v).filter(([,e])=>e.note).map(([u,e])=>({x,u,e})));const pc=sc.filter(x=>x.v.pros||x.v.cons);
   return`<div class="panel vrec"><div class="ph"><span class="t"><span class="ib">${ic('sparkles')}</span>Comparativa y recomendación</span><span class="sub2">Basada solo en sus calificaciones, precios y datos guardados</span></div>
    <div class="qnarr" style="margin:0 16px">${'<span class="qnic">'+ic('sparkles')+'</span>'}<div>${P.map(x=>`<p>${x}</p>`).join('')}</div></div>${table}
-   ${ops.length?`<div class="vops"><h4>Lo que opinaron</h4>${ops.map(o=>`<div class="vop">${chatAv(o.u,'sm')}<div><b>${esc(AUTHP[o.u].name)} sobre ${esc(o.x.v.name)}</b><p>${esc(o.e.note)}</p></div></div>`).join('')}</div>`:''}</div>`}
+   ${ops.length||pc.length?`<div class="vops"><h4>Lo que opinaron</h4>${pc.map(x=>`<div class="vop"><div><b>${esc(x.v.name)}</b>${x.v.pros?`<p><b style="color:var(--ok)">A favor:</b> ${esc(x.v.pros)}</p>`:''}${x.v.cons?`<p><b style="color:var(--bad)">En contra:</b> ${esc(x.v.cons)}</p>`:''}</div></div>`).join('')}${ops.map(o=>`<div class="vop">${chatAv(o.u,'sm')}<div><b>${esc(AUTHP[o.u].name)} sobre ${esc(o.x.v.name)}</b><p>${esc(o.e.note)}</p></div></div>`).join('')}</div>`:''}</div>`}
 
 /* ================= Diseñador: dibujo de mesas ================= */
 let planColor='deco',lastTheme='clasica';
