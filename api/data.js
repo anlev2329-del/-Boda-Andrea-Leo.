@@ -148,6 +148,53 @@ async function githubTokenOk(tok) {
     return cryptoVerify('RSA-SHA256', Buffer.from(h + '.' + p), createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(sig, 'base64url'));
   } catch (e) { return false; }
 }
+
+// Vista previa de Pinterest: sigue los links cortos (pin.it) y lee las imágenes públicas del pin o tablero.
+const PIN_HOST = /^(?:[a-z]{2,3}\.|www\.)?pinterest\.(?:com|[a-z]{2,3}(?:\.[a-z]{2})?)$|^pin\.it$/i;
+const PIN_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+const PIN_MEM = new Map();
+function pinBest(images) { if (!images) return null; const order = ['564x', '736x', '474x', '237x', 'orig']; for (const k of order) if (images[k] && images[k].url) return images[k]; const v = Object.values(images).find(x => x && x.url); return v || null; }
+async function pinPreview(raw) {
+  let u; try { u = new URL(String(raw).trim()); } catch (e) { return { error: 'Link no válido.' }; }
+  if (!/^https?:$/.test(u.protocol) || !PIN_HOST.test(u.hostname)) return { error: 'Ese link no es de Pinterest.' };
+  const key = u.href; const hit = PIN_MEM.get(key); if (hit && Date.now() - hit.at < 30 * 60e3) return hit.v;
+  // seguir redirecciones (pin.it -> pinterest.com/pin/...)
+  for (let i = 0; i < 5 && /pin\.it$/i.test(u.hostname) || (i < 5 && /url_shortener|\/sent\//.test(u.pathname)); i++) {
+    const r = await fetch(u.href, { redirect: 'manual', headers: { 'User-Agent': PIN_UA } });
+    const loc = r.headers.get('location'); if (!loc) break; u = new URL(loc, u); if (!PIN_HOST.test(u.hostname) && !/pinterest/i.test(u.hostname)) break;
+  }
+  const path = u.pathname.replace(/\/+$/, '');
+  let out = null;
+  const pm = path.match(/\/pin\/(\d+)/);
+  const W = 'https://widgets.pinterest.com/v3/pidgets';
+  if (pm) {
+    const r = await fetch(`${W}/pins/info/?pin_ids=${pm[1]}`, { headers: { 'User-Agent': PIN_UA } });
+    const j = await r.json().catch(() => null); const p = j && Array.isArray(j.data) ? j.data[0] : null;
+    if (p) { const im = pinBest(p.images); out = { type: 'pin', url: `https://www.pinterest.com/pin/${pm[1]}/`, title: String(p.description || p.title || '').trim().slice(0, 140), imgs: im ? [{ src: im.url, w: im.width, h: im.height, link: `https://www.pinterest.com/pin/${pm[1]}/` }] : [] }; }
+  } else {
+    const seg = path.split('/').filter(Boolean);
+    if (seg.length >= 2 && !['search', 'ideas', 'today', 'pin'].includes(seg[0])) {
+      const r = await fetch(`${W}/boards/${encodeURIComponent(seg[0])}/${encodeURIComponent(seg[1])}/pins/`, { headers: { 'User-Agent': PIN_UA } });
+      const j = await r.json().catch(() => null); const d = j && j.data;
+      if (d && Array.isArray(d.pins)) out = { type: 'board', url: `https://www.pinterest.com/${seg[0]}/${seg[1]}/`, title: String((d.board && d.board.name) || seg[1].replace(/-/g, ' ')).slice(0, 100), count: d.board && d.board.pin_count, imgs: d.pins.slice(0, 24).map(p => { const im = pinBest(p.images); return im ? { src: im.url, w: im.width, h: im.height, link: `https://www.pinterest.com/pin/${p.id}/`, t: String(p.description || '').slice(0, 100) } : null; }).filter(Boolean) };
+    } else if (seg.length === 1) {
+      const r = await fetch(`${W}/users/${encodeURIComponent(seg[0])}/pins/`, { headers: { 'User-Agent': PIN_UA } });
+      const j = await r.json().catch(() => null); const d = j && j.data;
+      if (d && Array.isArray(d.pins)) out = { type: 'profile', url: `https://www.pinterest.com/${seg[0]}/`, title: (d.user && (d.user.full_name || d.user.username)) || seg[0], imgs: d.pins.slice(0, 24).map(p => { const im = pinBest(p.images); return im ? { src: im.url, w: im.width, h: im.height, link: `https://www.pinterest.com/pin/${p.id}/` } : null; }).filter(Boolean) };
+    }
+  }
+  if (!out || !out.imgs.length) {
+    // respaldo: etiquetas og de la página
+    const r = await fetch(u.href, { headers: { 'User-Agent': PIN_UA, 'Accept-Language': 'es-CO,es;q=0.9' } });
+    const html = (await r.text()).slice(0, 400000);
+    const og = n => { const m = html.match(new RegExp(`<meta[^>]+property=["']og:${n}["'][^>]+content=["']([^"']+)`, 'i')) || html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:${n}["']`, 'i')); return m ? m[1].replace(/&amp;/g, '&') : ''; };
+    const img = og('image');
+    if (img) out = { type: out ? out.type : (pm ? 'pin' : 'board'), url: u.href.split('?')[0], title: og('title').replace(/\s*\|\s*Pinterest.*$/i, '').slice(0, 140), imgs: [{ src: img, link: u.href.split('?')[0] }] };
+  }
+  if (!out) return { error: 'No pudimos ver ese contenido. Revisen que el tablero o pin sea público.' };
+  out.imgs = out.imgs.filter(x => /^https:\/\/i\.pinimg\.com\//.test(x.src) || /^https:\/\//.test(x.src));
+  PIN_MEM.set(key, { at: Date.now(), v: out }); return out;
+}
 async function remTick() {
   const now = Date.now(), doc = await remRead(); doc.sent = doc.sent || {};
   const due = (doc.list || []).filter(x => x.at <= now + 10 * 60e3 && x.at > now - 6 * 3600e3 && !doc.sent[x.k]);
@@ -181,6 +228,7 @@ export default async function handler(req, res) {
     const op = url.searchParams.get('op');
 
     if (req.method === 'GET' && op === 'status' && url.searchParams.get('rt')) return send(res, 200, { rt: RT });
+    if (req.method === 'GET' && op === 'pinprev') { try { return send(res, 200, await pinPreview(url.searchParams.get('u') || '')); } catch (e) { return send(res, 200, { error: 'No se pudo leer ese link de Pinterest.' }); } }
     if (op === 'tick') {
       const secret = process.env.CRON_SECRET || '', got = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || url.searchParams.get('k') || '';
       const bySecret = !!secret && got.length === secret.length && timingSafeEqual(Buffer.from(got), Buffer.from(secret));
