@@ -471,7 +471,7 @@ ${ctx}`;
       }
       if (op === 'chats') {
         const out = [];
-        const all = await readMany([...mineConvs.map(cpath), 'boda/avatars.json'].concat(RT ? [] : [SIG(me)]), 45000);
+        const all = await readMany([...mineConvs.map(cpath), 'boda/avatars.json'].concat(RT ? [] : [SIG(me)]), 90000);
         for (const [i, c] of mineConvs.entries()) { const d = all[i]?.json || { messages: [] }; const r = (d.reads || {})[me] || 0; const last = d.messages[d.messages.length - 1] || null;
           out.push({ c, members: CONVS[c], last, unread: d.messages.filter(m => m.u !== me && m.at > r).length, group: GROUPS[c] ? { name: GROUPS[c].name, emoji: GROUPS[c].emoji, photo: GROUPS[c].photo, by: GROUPS[c].by } : null }); }
         const av = all[mineConvs.length]?.json || {};
@@ -484,7 +484,7 @@ ${ctx}`;
       const c = url.searchParams.get('c') || 'grupo';
       if (!CONVS[c] || !CONVS[c].includes(me)) return send(res, 403, { error: 'No hacen parte de este chat.' });
       const CH = cpath(c);
-      const cur = (req.method === 'GET' ? await readCached(CH, 8000) : await readJSON(CH).catch(() => null))?.json || { messages: [] };
+      const cur = (req.method === 'GET' ? await readCached(CH, 10000) : await readJSON(CH).catch(() => null))?.json || { messages: [] };
       if (req.method === 'GET') { const after = +url.searchParams.get('after') || 0; const re = {}; for (const m of cur.messages.slice(-400)) if (m.re && Object.keys(m.re).length) re[m.id] = m.re; return send(res, 200, { messages: cur.messages.filter(m => m.at > after), reads: cur.reads || {}, re }); }
       if (req.method === 'POST') {
         const b = await readBody(req);
@@ -576,7 +576,7 @@ ${ctx}`;
       return send(res, 200, { ok: true, deleted: urls.length });
     }
 
-    const cur = req.method === 'GET' && (op === 'head' || !op) ? await readCached(DATA, 30000) : await readJSON(DATA);
+    const cur = req.method === 'GET' && (op === 'head' || !op) ? await readCached(DATA, 60000) : await readJSON(DATA);
     const rev = cur ? String(cur.json.rev || 1) : null;
     if (req.method === 'GET' && op === 'head') return send(res, 200, { etag: rev, savedAt: cur ? cur.json.savedAt || cur.uploadedAt : null });
     if (req.method === 'GET' && op === 'backups') {

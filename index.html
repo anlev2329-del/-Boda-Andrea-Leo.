@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script>const BUILD="20261221064721";(function(){var m=document.querySelector('meta[name=viewport]');function fit(){var sw=Math.min(screen.width,screen.height),port=(window.matchMedia&&matchMedia('(orientation: portrait)').matches);if(sw<=480&&port&&sw!==393){var k=(sw/393).toFixed(4);m.setAttribute('content','width=393,initial-scale='+k+',minimum-scale='+k+',maximum-scale='+k+',user-scalable=no,viewport-fit=cover');document.documentElement.classList.add('fit393')}else{m.setAttribute('content','width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');document.documentElement.classList.remove('fit393')}}try{var th=localStorage.getItem('al_theme')||'light',dk=th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(dk)document.documentElement.classList.add('dark')}catch(e){}fit();var own=function(t){return t&&t.closest&&t.closest('.viewport,.v3d-canvas,.lbx,canvas,.plan,#stage')};document.addEventListener('gesturestart',function(e){e.preventDefault()});document.addEventListener('touchmove',function(e){if(e.touches.length>1&&!own(e.target))e.preventDefault()},{passive:false});addEventListener('orientationchange',function(){setTimeout(fit,50)})})();</script>
+<script>const BUILD="20261221171741";(function(){var m=document.querySelector('meta[name=viewport]');function fit(){var sw=Math.min(screen.width,screen.height),port=(window.matchMedia&&matchMedia('(orientation: portrait)').matches);if(sw<=480&&port&&sw!==393){var k=(sw/393).toFixed(4);m.setAttribute('content','width=393,initial-scale='+k+',minimum-scale='+k+',maximum-scale='+k+',user-scalable=no,viewport-fit=cover');document.documentElement.classList.add('fit393')}else{m.setAttribute('content','width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');document.documentElement.classList.remove('fit393')}}try{var th=localStorage.getItem('al_theme')||'light',dk=th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(dk)document.documentElement.classList.add('dark')}catch(e){}fit();var own=function(t){return t&&t.closest&&t.closest('.viewport,.v3d-canvas,.lbx,canvas,.plan,#stage')};document.addEventListener('gesturestart',function(e){e.preventDefault()});document.addEventListener('touchmove',function(e){if(e.touches.length>1&&!own(e.target))e.preventDefault()},{passive:false});addEventListener('orientationchange',function(){setTimeout(fit,50)})})();</script>
 <meta name="theme-color" content="#0b1a2d">
 <script>try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -5176,7 +5176,7 @@ async function cloudInit(){
   if(!cloudAvail()){renderCloud();return}
   CLOUD.key=lsGet(CK);CLOUD.etag=lsGet(CE);CLOUD.savedAt=lsGet(CS);CLOUD.on=!!CLOUD.key;
   addEventListener('focus',()=>cloudPull());document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPull()});
-  setInterval(()=>{if(!document.hidden)cloudPull();renderCloud()},120000);
+  setInterval(()=>{if(!document.hidden)cloudPull();renderCloud()},300000);
   addEventListener('online',()=>{if(CLOUD.on)CLOUD.pending?cloudPush():cloudPull()});
   if(!HAD_LOCAL){lsSet(CD,null);lsSet(CE,null);CLOUD.etag=null}
   if(CLOUD.on){cloudState('sync');if(lsGet(CD)){CLOUD.ready=true;CLOUD.pending=true;cloudPush()}else{CLOUD.pending=false;await cloudPull(true);CLOUD.ready=true}return}
@@ -5764,9 +5764,9 @@ function chatBanner(c,m){if(document.hidden)return;let b=document.getElementById
 function chatSchedule(){clearTimeout(CH.t);clearTimeout(CH.ts);if(!chatOn())return;const inChat=view==='chat'&&!document.hidden,rt=!!CH.rt;
   /* Sin Redis se revisa poco para no gastar las lecturas gratis de Vercel; los avisos push traen los mensajes al instante */
   const D=CH.open?cd(CH.conv):null,quiet=!D||!D.last||Date.now()-D.last>180000;
-  if(inChat&&CH.open)CH.t=setTimeout(chatPoll,rt?4000:(quiet?20000:8000));
+  if(inChat&&CH.open)CH.t=setTimeout(chatPoll,rt?4000:(quiet?45000:12000));
   if(document.hidden&&!rt)return;
-  CH.ts=setTimeout(()=>{chatSummary().then(chatSchedule)},document.hidden?180000:rt?(inChat?10000:20000):(inChat?(CH.open?120000:30000):90000))}
+  CH.ts=setTimeout(()=>{chatSummary().then(chatSchedule)},document.hidden?180000:rt?(inChat?10000:20000):(inChat?(CH.open?300000:60000):300000))}
 async function chatMarkRead(){const c=CH.conv,D=cd(c),last=D.msgs.length?D.msgs[D.msgs.length-1].at:0;if(!last||(D.reads[meId()]||0)>=last)return;D.reads[meId()]=last;const s=CH.sum.find(x=>x.c===c);if(s)s.unread=0;chatBadge();try{await capi('?op=chat&c='+c,{method:'POST',body:JSON.stringify({read:last})})}catch(e){}}
 const chatTime=t=>new Date(t).toLocaleTimeString(LOCD(),{hour:'numeric',minute:'2-digit'});
 function chatDay(t){const d=new Date(t),n=new Date(),y=new Date(Date.now()-864e5),same=(a,b)=>a.toDateString()===b.toDateString();return same(d,n)?'Hoy':same(d,y)?'Ayer':d.toLocaleDateString(LOCD(),{weekday:'long',day:'numeric',month:'long'})}
