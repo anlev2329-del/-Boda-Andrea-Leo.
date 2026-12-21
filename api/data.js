@@ -485,11 +485,22 @@ ${ctx}`;
       if (!CONVS[c] || !CONVS[c].includes(me)) return send(res, 403, { error: 'No hacen parte de este chat.' });
       const CH = cpath(c);
       const cur = (req.method === 'GET' ? await readCached(CH, 8000) : await readJSON(CH).catch(() => null))?.json || { messages: [] };
-      if (req.method === 'GET') { const after = +url.searchParams.get('after') || 0; return send(res, 200, { messages: cur.messages.filter(m => m.at > after), reads: cur.reads || {} }); }
+      if (req.method === 'GET') { const after = +url.searchParams.get('after') || 0; const re = {}; for (const m of cur.messages.slice(-400)) if (m.re && Object.keys(m.re).length) re[m.id] = m.re; return send(res, 200, { messages: cur.messages.filter(m => m.at > after), reads: cur.reads || {}, re }); }
       if (req.method === 'POST') {
         const b = await readBody(req);
         cur.reads = cur.reads || {};
         let msg = null;
+        const REACTS = ['❤️', '😂', '😮', '😢', '🙏', '👍', '🔥', '🥰'];
+        if (b.react && typeof b.react === 'object') {
+          const m = cur.messages.find(x => x.id === String(b.react.id || ''));
+          if (!m) return send(res, 404, { error: 'Ese mensaje ya no está.' });
+          const e = String(b.react.e || '');
+          m.re = m.re || {};
+          if (!e || m.re[me] === e) delete m.re[me]; else if (REACTS.includes(e)) m.re[me] = e; else return send(res, 400, { error: 'Reacción no válida.' });
+          if (!Object.keys(m.re).length) delete m.re;
+          await put(CH, JSON.stringify(cur), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+          return send(res, 200, { ok: true, re: m.re || {} });
+        }
         if (b.read) cur.reads[me] = +b.read || Date.now();
         else {
           const text = String(b.text || '').slice(0, 2000).trim();
