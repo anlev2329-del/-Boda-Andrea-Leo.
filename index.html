@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>const BUILD="20261221060706";(function(){var m=document.querySelector('meta[name=viewport]');function fit(){var sw=Math.min(screen.width,screen.height),port=(window.matchMedia&&matchMedia('(orientation: portrait)').matches);if(sw<=480&&port&&sw!==393){m.setAttribute('content','width=393,viewport-fit=cover');document.documentElement.classList.add('fit393')}else{m.setAttribute('content','width=device-width,initial-scale=1,viewport-fit=cover');document.documentElement.classList.remove('fit393')}}fit();addEventListener('orientationchange',function(){setTimeout(fit,50)})})();</script>
+<script>const BUILD="20261221061136";(function(){var m=document.querySelector('meta[name=viewport]');function fit(){var sw=Math.min(screen.width,screen.height),port=(window.matchMedia&&matchMedia('(orientation: portrait)').matches);if(sw<=480&&port&&sw!==393){m.setAttribute('content','width=393,viewport-fit=cover');document.documentElement.classList.add('fit393')}else{m.setAttribute('content','width=device-width,initial-scale=1,viewport-fit=cover');document.documentElement.classList.remove('fit393')}}fit();addEventListener('orientationchange',function(){setTimeout(fit,50)})})();</script>
 <meta name="theme-color" content="#0b1a2d">
 <script>try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -3115,6 +3115,49 @@ a.wa,.icon-btn.wa,.btn.wa{background:#fff!important;color:#1b5e3b!important;bord
 .asend{width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(135deg,#d9bc86,#b98f4e);color:#12263f;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}.asend[disabled]{opacity:.5}.asend .ic{width:20px;height:20px}
 .anote{margin:0;padding:0 14px 10px;font-size:11.5px;color:var(--muted);text-align:center;background:#fffdf9}
 @media(max-width:600px){.asst{border-radius:18px;min-height:calc(100dvh - 190px)}}
+/* ===== Chat más limpio (ajuste pedido por los novios) ===== */
+/* Fondo liso y cálido, sin nubes ni brillos */
+.clist{background:#f5f0e8!important;background-image:none!important}
+#chat.active .chatwrap.isopen .chatpane{background:#f5f0e8!important}
+/* Encabezado plano, sin sombra pesada */
+.chead{box-shadow:none!important;border-bottom:1px solid #0b1a2d!important}
+/* Barra para escribir: mismo color del chat, sin blanco ni desenfoque */
+.ccomp,.crec{background:#f5f0e8!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-top:1px solid #e8dfd0!important}
+.ccomp textarea,.ccomp input[type=text],.ccomp .cinput{background:#fff!important;border:1px solid #e3d8c6!important;box-shadow:none!important}
+/* Burbujas: respiran y no se montan */
+.cmsg{margin-top:2px!important}
+.cmsg.first{margin-top:12px!important}
+.cmsg .cbub{border-radius:20px!important;padding:8px 13px 6px!important;font-size:16px;line-height:1.38;box-shadow:none!important}
+.cmsg:not(.me) .cbub{background:#fff!important;border:1px solid #ece4d6!important}
+.cmsg.me .cbub{background:#1b3354!important;background-image:none!important}
+.cmsg.me:not(.last) .cbub{border-bottom-right-radius:8px!important}
+.cmsg.me:not(.first) .cbub{border-top-right-radius:8px!important}
+.cmsg:not(.me):not(.last) .cbub{border-bottom-left-radius:8px!important}
+.cmsg:not(.me):not(.first) .cbub{border-top-left-radius:8px!important}
+.cmsg .cbub time{font-size:11.5px!important;margin-top:1px}
+/* Llamadas: un renglón discreto centrado, como un aviso del sistema */
+.cmsg.iscall{justify-content:center!important;margin:10px 0!important}
+.cmsg.iscall .cav,.cmsg.iscall .cname{display:none!important}
+.cmsg.iscall .cbub,.cmsg.me.iscall .cbub{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;display:flex;align-items:center;gap:6px;max-width:none!important}
+.cmsg.iscall .ccallmsg{background:#ece4d6!important;border-radius:999px!important;padding:5px 12px 5px 6px!important;min-width:0!important;gap:8px!important}
+.cmsg.iscall .ccallmsg .cci{width:26px!important;height:26px!important;background:#fff!important;color:#8d6a32!important}
+.cmsg.iscall .ccallmsg.bad .cci{color:#c2416b!important}
+.cmsg.iscall .ccallmsg .cci .ic{width:14px!important;height:14px!important}
+.cmsg.iscall .ccallmsg b{font-size:13px!important;font-weight:600!important;display:inline!important}
+.cmsg.iscall .ccallmsg small{display:inline!important;font-size:12.5px!important;margin-left:4px}
+.cmsg.iscall .ccallmsg small:not(:empty)::before{content:'· '}
+.cmsg.iscall .ccallmsg>span:last-child{display:flex;align-items:baseline;flex-wrap:wrap}
+.cmsg.iscall .cbub time{font-size:11.5px!important;color:#9a8f7f!important}
+.cmsg.iscall .tk{display:none!important}
+/* "Visto" pegado a su mensaje */
+.cseen{margin:2px 6px 6px auto!important;font-size:11.5px!important;color:#9a8f7f!important}
+/* Separador de día más sutil */
+.cday{margin:14px 0 8px!important}
+.ccomp .cinput{background:#fff!important;border:1px solid #e3d8c6!important;border-radius:22px!important;box-shadow:none!important}
+.ccomp .cinput textarea{background:transparent!important;border:0!important;box-shadow:none!important;outline:none}
+.ccomp .cinput:focus-within{border-color:#c9a15f!important}
+.cmsg.iscall .ccallmsg b,.cmsg.iscall .cbub time{white-space:nowrap}
+.cmsg.iscall .cbub{flex-wrap:nowrap}
 </style>
 </head>
 <body>
@@ -5193,7 +5236,7 @@ function renderConv(scroll,fresh){const pane=document.getElementById('chatPane')
     const isImg=m.kind==='img'||!!m.img,seenBy=mine&&!m.pending&&Object.entries(D.reads).some(([u,t])=>u!==me&&t>=m.at);
     const body=m.kind==='call'?callMsgHTML(m,mine):m.kind==='sticker'?`<div class="cstk">${stickerSVG(m.sticker)}</div>`:m.kind==='audio'?`<div class="caud" data-id="${m.media}"><button type="button" class="aplay" data-act="audPlay" data-id="${m.media}" aria-label="Reproducir nota de voz">${ic('play')}</button><span class="abar" style="${chatWave(m.media||m.id)}"><i></i></span><span class="adur">${fmtDur(m.dur)}</span></div>`:m.kind==='img'?`<img src="${m.thumb||CH.media[m.media]||''}" alt="Foto" data-act="chatImg" data-id="${m.media}" class="cimg">`:m.img?`<img src="${m.img}" alt="Foto" class="cimg" data-act="chatImgInline" data-id="${m.id}">`:'';
     html+=`<div class="cmsg${mine?' me':''}${first?' first':''}${last?' last':''}${m.pending?' pend':''}${m.kind==='sticker'?' isstk':''}${m.kind==='call'?' iscall':''}${m.kind==='audio'?' isaud':''}${isImg?' isimg'+(m.text?' hascap':''):''}">${!mine&&isG?(last?chatAv(m.u):'<span class="cav sp"></span>'):''}<div class="cbub">${first&&!mine&&isG?`<b class="cwho" style="--who:${WA_NAME[m.u]||'#8d6a32'}">${esc((AUTHP[m.u]||{}).name||'')}</b>`:''}${body}${m.text?`<p>${linkify(m.text)}</p>`:''}<time>${m.pending?`<i class="tk pendk" aria-label="Enviando"></i>`:chatTime(m.at)}${mine&&!m.pending?`<i class="tk${seenBy?' seen':''}" aria-label="${seenBy?'Visto':'Enviado'}">${seenBy?'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.4-5.5-7.2A3 3 0 018 5a3 3 0 015.5 1.8C13.5 10.6 8 14 8 14z" fill="currentColor"/></svg>':'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</i>`:''}</time></div></div>`});
-  const lastMine=[...D.msgs].reverse().find(m=>m.u===me&&!m.pending);let seen='';if(lastMine){const who=Object.entries(D.reads).filter(([u,t])=>u!==me&&t>=lastMine.at).map(([u])=>(AUTHP[u]||{}).name).filter(Boolean);if(who.length)seen=`<div class="cseen">Visto${c==='grupo'?' por '+who.join(' y '):''}</div>`}
+  const lastMine=[...D.msgs].reverse().find(m=>m.u===me&&!m.pending);let seen='';const lastAll=[...D.msgs].reverse().find(m=>!m.pending);if(lastMine&&lastAll===lastMine){const who=Object.entries(D.reads).filter(([u,t])=>u!==me&&t>=lastMine.at).map(([u])=>(AUTHP[u]||{}).name).filter(Boolean);if(who.length)seen=`<div class="cseen">Visto${c==='grupo'?' por '+who.join(' y '):''}</div>`}
   const L=pane.querySelector('.clist'),atBottom=L.scrollHeight-L.scrollTop-L.clientHeight<80;
   L.innerHTML=D.msgs.length?html+seen:`<div class="cempty"><span class="cemico">${convAv(c,'lg')}</span><b>${esc(convName(c))}</b><span class="waenc">🔒 Los mensajes de este chat solo los ven ${c==='grupo'?'Andrea, Leo y la wedding planner':CGRP[c]?'las personas de este grupo':'ustedes dos'}.</span></div>`;
   cstkFill(L);L.querySelectorAll('img.cimg').forEach(im=>{if(!im.getAttribute('src')){const id=im.dataset.id;mediaGet(id).then(d=>{if(d)im.src=d})}});
@@ -5601,8 +5644,8 @@ function callRender(endText,resetSelf){const c=CALL.c;if(!c)return;let el=docume
     B('callMute',c.muted?'micoff':'mic',c.muted?'Activar micrófono':'Silenciar',c.muted?'on':'')+(c.kind==='video'?B('callCam',c.camOff?'camoff':'video',c.camOff?'Encender cámara':'Apagar cámara',c.camOff?'on':'')+B('callFlip','flip','Voltear cámara'):'')+B('callHang','hangup','Colgar','red');
   clearInterval(CALL.tick);CALL.tick=0;if(c.state==='live'&&!ended)CALL.tick=setInterval(()=>{const s=document.getElementById('callSt');if(s&&CALL.c===c)s.textContent=callStatus(c)},1000)}
 function callMsgHTML(m,mine){const k=(m.call||{}).kind==='video'?'video':'phone',st=(m.call||{}).st,kn=k==='video'?'Videollamada':'Llamada de voz';
-  const lab=st==='ok'?kn:st==='missed'?(mine?kn+' sin respuesta':(k==='video'?'Videollamada perdida':'Llamada perdida')):st==='rejected'?(mine?kn+' rechazada':kn+' que rechazaste'):st==='busy'?(mine?'Ocupado en otra llamada':kn+' mientras estabas ocupado'):'No se pudo conectar';
-  const bad=!mine&&st!=='ok';return`<button type="button" class="ccallmsg${bad?' bad':''}" data-act="callStart" data-k="${k==='video'?'video':'audio'}" aria-label="${lab}. Volver a llamar"><span class="cci">${ic(k)}</span><span><b>${lab}</b><small>${st==='ok'?fmtDur(m.call.dur):'Toca para volver a llamar'}</small></span></button>`}
+  const lab=st==='ok'?kn:st==='missed'?(mine?(k==='video'?'Videollamada sin respuesta':'Sin respuesta'):(k==='video'?'Videollamada perdida':'Llamada perdida')):st==='rejected'?(mine?kn+' rechazada':kn+' que rechazaste'):st==='busy'?(mine?'Ocupado en otra llamada':kn+' mientras estabas ocupado'):'No se pudo conectar';
+  const bad=!mine&&st!=='ok';return`<button type="button" class="ccallmsg${bad?' bad':''}" data-act="callStart" data-k="${k==='video'?'video':'audio'}" aria-label="${lab}. Volver a llamar"><span class="cci">${ic(k)}</span><span><b>${lab}</b><small>${st==='ok'?fmtDur(m.call.dur):''}</small></span></button>`}
 const callPreview=m=>((m.call||{}).kind==='video'?'🎥 ':'📞 ')+((m.call||{}).st==='ok'?((m.call||{}).kind==='video'?'Videollamada':'Llamada'):m.u===meId()?'Sin respuesta':'Llamada perdida');
 function callInit(){if(CALL.inited)return;CALL.inited=true;
   if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='call'||(d.type==='open'&&/[?&]call=/.test(d.url||'')))sigPoll()});
