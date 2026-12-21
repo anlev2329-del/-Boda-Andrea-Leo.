@@ -247,6 +247,7 @@ export default async function handler(req, res) {
     const op = url.searchParams.get('op');
 
     if (req.method === 'GET' && op === 'status' && url.searchParams.get('rt')) return send(res, 200, { rt: RT });
+    if (op === 'askstatus' || op === 'ask') return send(res, 410, { error: 'El asistente fue retirado.' });
     if (req.method === 'GET' && op === 'askstatus') {
       if (!AI_STATUS || Date.now() - AI_STATUS.at > (AI_STATUS.ok ? 30 * 60e3 : 60e3)) { try { await aiChat(req, [{ role: 'user', content: 'Responde solo: ok' }], 5); AI_STATUS = { at: Date.now(), ok: true, model: AI_MODEL }; } catch (e) { AI_STATUS = { at: Date.now(), ok: false, error: aiErr(e), detail: String(e.code || '') + ' ' + String(e.message || '').slice(0, 200) }; } }
       return send(res, 200, AI_STATUS);
