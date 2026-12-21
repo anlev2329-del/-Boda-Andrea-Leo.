@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>const BUILD="20261220220451";(function(){var m=document.querySelector('meta[name=viewport]');function fit(){var sw=Math.min(screen.width,screen.height),port=(window.matchMedia&&matchMedia('(orientation: portrait)').matches);if(sw<=480&&port&&sw!==393){m.setAttribute('content','width=393,viewport-fit=cover');document.documentElement.classList.add('fit393')}else{m.setAttribute('content','width=device-width,initial-scale=1,viewport-fit=cover');document.documentElement.classList.remove('fit393')}}fit();addEventListener('orientationchange',function(){setTimeout(fit,50)})})();</script>
+<script>const BUILD="20261220220631";(function(){var m=document.querySelector('meta[name=viewport]');function fit(){var sw=Math.min(screen.width,screen.height),port=(window.matchMedia&&matchMedia('(orientation: portrait)').matches);if(sw<=480&&port&&sw!==393){m.setAttribute('content','width=393,viewport-fit=cover');document.documentElement.classList.add('fit393')}else{m.setAttribute('content','width=device-width,initial-scale=1,viewport-fit=cover');document.documentElement.classList.remove('fit393')}}fit();addEventListener('orientationchange',function(){setTimeout(fit,50)})})();</script>
 <meta name="theme-color" content="#0b1a2d">
 <script>try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -2655,6 +2655,14 @@ body.dragging .chair:not(.on){box-shadow:0 0 0 2px #fff,0 0 0 3.5px #2e7d5b80}
 }
 .kcard .stars button,.vcard .stars button{padding:6px 3px;margin:-6px 0}
 .donut .ct b.fitnum{font-size:min(28px,calc(176px / max(var(--len),4)))!important;white-space:nowrap}
+/* Botones de WhatsApp: verde, claros y con la palabra cuando hay espacio */
+a.wa,.icon-btn.wa,.btn.wa{background:#1f8f5a!important;color:#fff!important;border-color:#1f8f5a!important}
+a.wa .ic{stroke:#fff}
+.icon-btn.wa{border-radius:999px}
+.icon-btn.wa .wal{display:none}
+.kcard .icon-btn.wa,.vcard .icon-btn.wa{width:auto!important;padding:0 12px 0 10px;gap:6px;display:inline-flex;align-items:center}
+.kcard .icon-btn.wa .wal,.vcard .icon-btn.wa .wal{display:inline;font-size:13px;font-weight:650}
+.pinlogo{width:26px;height:26px;border-radius:50%;background:#c9364a;color:#fff;display:inline-grid;place-items:center;flex:0 0 auto}.pinlogo svg{width:15px;height:15px}
 
 /* style_d.css */
 /* ==========================================================
@@ -3899,7 +3907,7 @@ function renderVenues(){
   const list=db.venues.slice().sort((a,b)=>VENUE_ST.indexOf(a.status)-VENUE_ST.indexOf(b.status)||b.rating-a.rating||a.name.localeCompare(b.name));
   const hc=headcount(),box=$('venueBody');
   if(!list.length){box.innerHTML=`<div class="panel empty" style="padding:36px">Agreguen los lugares que están evaluando para compararlos.<br><button class="btn primary" data-act="addVenue">${ic('plus')}Agregar lugar</button></div>`;return}
-  const links=v=>`${v.phone?`<a class="icon-btn wa" href="${esc(waLink(v.phone))}" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp de ${esc(v.name)}">${ic('chat')}</a><a class="icon-btn" href="tel:${esc(v.phone.replace(/[^\d+]/g,''))}" title="Llamar" aria-label="Llamar a ${esc(v.name)}">${ic('phone')}</a>`:''}${v.link?`<a class="icon-btn" href="${esc(safeUrl(v.link))}" target="_blank" rel="noopener" title="Abrir enlace" aria-label="Enlace de ${esc(v.name)}">${ic('link')}</a>`:''}`;
+  const links=v=>`${v.phone?`<a class="icon-btn wa" href="${esc(waLink(v.phone))}" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp de ${esc(v.name)}">${ic('chat')}<span class="wal">WhatsApp</span></a><a class="icon-btn" href="tel:${esc(v.phone.replace(/[^\d+]/g,''))}" title="Llamar" aria-label="Llamar a ${esc(v.name)}">${ic('phone')}</a>`:''}${v.link?`<a class="icon-btn" href="${esc(safeUrl(v.link))}" target="_blank" rel="noopener" title="Abrir enlace" aria-label="Enlace de ${esc(v.name)}">${ic('link')}</a>`:''}`;
   const cmp=typeof vCompareHTML==='function'?vCompareHTML():'';
   if(venueMode==='cards'){
     box.innerHTML=cmp+`<div class="vgrid">${list.map(v=>{const pp=v.price&&hc?v.price/hc:0,ch=v.status==='Elegido';return`<article class="vcard${ch?' chosen':''}${v.status==='Descartado'?' out':''}"><header><div class="vtop"><h4>${esc(v.name)}</h4><select data-chg="vnStatus" data-id="${v.id}" aria-label="Estado de ${esc(v.name)}">${selOpts(VENUE_ST,v.status)}</select></div><div class="sub">${stars(v.rating,'rateVenue',v.id)}${v.location?`<span>${ic('pin')} ${esc(v.location)}</span>`:''}</div></header>
@@ -4937,7 +4945,7 @@ const TRENDS=[
  {n:'Blancos serenos',src:'Pantone 2026: Cloud Dancer',c:[['#f0eee6','Cloud Dancer'],['#f6efe2','Ivory'],['#d9cbb4','Arena'],['#a7a08f','Piedra']]},
  {n:'Azul noche y champán',src:'Su app',c:[['#12263f','Azul noche'],['#d9bc86','Champán'],['#f4ecdd','Seda'],['#ffffff','Blanco']]}];
 function trendHTML(){return`<div class="trends">${TRENDS.map((t,i)=>`<article class="trend"><div class="tsw">${t.c.map(([h])=>`<span style="background:${h}"></span>`).join('')}</div><div class="tb"><b>${t.n}</b><small>${t.src}</small><div class="tbtns"><button type="button" class="btn sm" data-act="trendUse" data-i="${i}">Usar paleta</button><a class="btn sm ghost" href="https://www.pinterest.com/search/pins/?q=${encodeURIComponent('decoración de boda colores '+t.n.toLowerCase())}" target="_blank" rel="noopener">${PIN_SVG} Ver en Pinterest</a></div></div></article>`).join('')}</div>`}
-const PIN_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" class="pinlogo"><circle cx="12" cy="12" r="11" fill="#E60023"/><path d="M12.3 5.5c-3.6 0-5.5 2.4-5.5 4.6 0 1.3.5 2.4 1.5 2.8.2.1.3 0 .4-.2l.1-.6c.1-.2 0-.3-.1-.5-.3-.4-.5-.9-.5-1.6 0-2.1 1.6-3.9 4.1-3.9 2.2 0 3.5 1.4 3.5 3.2 0 2.4-1.1 4.5-2.7 4.5-.9 0-1.5-.7-1.3-1.6.2-1.1.7-2.2.7-3 0-.7-.4-1.3-1.2-1.3-.9 0-1.7 1-1.7 2.3 0 .8.3 1.4.3 1.4l-1.1 4.7c-.3 1.4 0 3.1 0 3.3 0 .1.1.1.2 0 .1-.1 1-1.3 1.4-2.6l.5-2.1c.3.5 1.1 1 2 1 2.6 0 4.4-2.4 4.4-5.6 0-2.4-2-4.7-5.1-4.7z" fill="#fff"/></svg>';
+const PIN_SVG='<span class="pinlogo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>';
 function pinParse(u){u=String(u||'').trim();if(/pin\.it\//.test(u))return{type:'short',url:u};const m=u.match(/pinterest\.[a-z.]+\/pin\/(\d+)/);if(m)return{type:'pin',url:`https://www.pinterest.com/pin/${m[1]}/`};
   const b=u.match(/pinterest\.[a-z.]+\/([^/?#]+)\/([^/?#]+)\/?/);if(b&&!['pin','search','ideas','today'].includes(b[1]))return{type:'board',url:`https://www.pinterest.com/${b[1]}/${b[2]}/`};
   const p=u.match(/pinterest\.[a-z.]+\/([^/?#]+)\/?$/);if(p)return{type:'profile',url:`https://www.pinterest.com/${p[1]}/`};return null}
