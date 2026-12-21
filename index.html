@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>const BUILD="20261220220857";(function(){var m=document.querySelector('meta[name=viewport]');function fit(){var sw=Math.min(screen.width,screen.height),port=(window.matchMedia&&matchMedia('(orientation: portrait)').matches);if(sw<=480&&port&&sw!==393){m.setAttribute('content','width=393,viewport-fit=cover');document.documentElement.classList.add('fit393')}else{m.setAttribute('content','width=device-width,initial-scale=1,viewport-fit=cover');document.documentElement.classList.remove('fit393')}}fit();addEventListener('orientationchange',function(){setTimeout(fit,50)})})();</script>
+<script>const BUILD="20261221060422";(function(){var m=document.querySelector('meta[name=viewport]');function fit(){var sw=Math.min(screen.width,screen.height),port=(window.matchMedia&&matchMedia('(orientation: portrait)').matches);if(sw<=480&&port&&sw!==393){m.setAttribute('content','width=393,viewport-fit=cover');document.documentElement.classList.add('fit393')}else{m.setAttribute('content','width=device-width,initial-scale=1,viewport-fit=cover');document.documentElement.classList.remove('fit393')}}fit();addEventListener('orientationchange',function(){setTimeout(fit,50)})})();</script>
 <meta name="theme-color" content="#0b1a2d">
 <script>try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -2670,6 +2670,13 @@ a.wa,.icon-btn.wa,.btn.wa{background:#fff!important;color:#1b5e3b!important;bord
 .btn.wa,.kcard .icon-btn.wa,.vcard .icon-btn.wa{display:inline-flex;align-items:center;gap:7px}
 .btn.wa .waic{width:20px;height:20px}
 .kl a.wa{display:inline-flex;align-items:center;gap:6px}.kl a.wa .waic{width:20px;height:20px}
+/* Presupuesto en el celular: el valor y el lápiz abren la edición */
+#bRows .bmtot{border:0;background:none;font:inherit;font-weight:700;color:var(--noche,#12263f);padding:6px 4px;margin:-6px -2px -6px 0;cursor:pointer;border-radius:8px;white-space:nowrap}
+#bRows .bmtot.novalue{color:#b98f4e;font-size:14px;background:#fbf3e4;padding:6px 10px}
+#bRows .bmedit{display:none;border:0;background:#f3eee6;color:var(--ink2);width:36px;height:36px;border-radius:50%;place-items:center;cursor:pointer;flex:0 0 auto;margin-left:6px}
+#bRows .bmedit .ic{width:16px;height:16px}
+@media(max-width:760px){#bRows .bmedit{display:grid}}
+@media(min-width:761px){#bRows .bmtot,#bRows .bmedit{display:none}}
 
 /* style_d.css */
 /* ==========================================================
@@ -3898,12 +3905,12 @@ function renderBudget(){
   <div class="panel s6 agenda"><div class="ph"><span class="t"><span class="ib">${ic('calendar')}</span>Saldos por pagar</span><span class="sub2">${moneyShort(S.total-S.paid)} en total</span></div>${upHTML||'<div class="empty">No hay saldos pendientes.</div>'}</div>
   <div class="panel s6"><div class="ph"><span class="t"><span class="ib">${ic('check')}</span>Últimos abonos</span></div>${recent.length?`<ul class="paylist">${recent.map(p=>`<li><span class="aic pay" style="width:28px;height:28px">${ic('check')}</span><span class="tx"><b style="font-weight:550">${esc(p.b.name)}</b><div class="sub">${p.date?fmtShortY(p.date):'Sin fecha'}${p.note?', '+esc(p.note):''}</div></span><b class="num">${money(p.amount)}</b></li>`).join('')}</ul>`:'<div class="empty">Cuando registren abonos aparecerán aquí.</div>'}</div>`;
   const rows=db.budgets.slice().sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
-  $('bRows').innerHTML=rows.map(b=>{const bal=b.value-b.paid,pp=b.value?b.paid/b.value*100:0;return`<tr class="brow${bal<=0?' paidup':''}">
-    <td class="first"><div class="who"><span class="aic task" style="width:32px;height:32px">${ic(catIcon(b.cat))}</span><div style="min-width:0;flex:1"><button class="linkish" data-act="editBudget" data-id="${b.id}">${esc(b.name)}</button><div class="sub">${esc(b.cat)}${b.note?` <span title="${esc(b.note)}">${esc(b.note.length>36?b.note.slice(0,36)+'…':b.note)}</span>`:''}</div></div><span class="bmtot num">${moneyShort(b.value)}</span></div><div class="bmob"><span class="bar ${bal<=0?'ok':''}"><i style="width:${pp}%"></i></span><div class="bml"><span>${b.paid?`<b class="okt">${moneyShort(b.paid)}</b> pagado · ${Math.round(pp)}%`:'Sin abonos todavía'}</span><span>${bal>0?`Saldo <b>${moneyShort(bal)}</b>`:plural(b.payments.length,'abono','abonos')}</span></div></div></td>
+  $('bRows').innerHTML=rows.map(b=>{const bal=b.value-b.paid,pp=b.value?b.paid/b.value*100:0;return`<tr class="brow${bal<=0&&b.value?' paidup':''}">
+    <td class="first"><div class="who"><span class="aic task" style="width:32px;height:32px">${ic(catIcon(b.cat))}</span><div style="min-width:0;flex:1"><button class="linkish" data-act="editBudget" data-id="${b.id}">${esc(b.name)}</button><div class="sub">${esc(b.cat)}${b.note?` <span title="${esc(b.note)}">${esc(b.note.length>36?b.note.slice(0,36)+'…':b.note)}</span>`:''}</div></div><button type="button" class="bmtot num${b.value?'':' novalue'}" data-act="editBudget" data-id="${b.id}" data-focus="value" aria-label="Editar valor de ${esc(b.name)}">${b.value?moneyShort(b.value):'+ Valor'}</button><button type="button" class="bmedit" data-act="editBudget" data-id="${b.id}" aria-label="Editar ${esc(b.name)}">${ic('edit')}</button></div><div class="bmob"><span class="bar ${bal<=0?'ok':''}"><i style="width:${pp}%"></i></span><div class="bml"><span>${b.paid?`<b class="okt">${moneyShort(b.paid)}</b> pagado · ${Math.round(pp)}%`:'Sin abonos todavía'}</span><span>${bal>0?`Saldo <b>${moneyShort(bal)}</b>`:plural(b.payments.length,'abono','abonos')}</span></div></div></td>
     <td class="num c-tot" data-l="Total">${money(b.value)}</td>
     <td class="c-paid" data-l="Pagado"><b style="font-weight:600">${money(b.paid)}</b><div class="pmini"><span class="bar ok"><i style="width:${pp}%"></i></span><small>${Math.round(pp)}% · ${plural(b.payments.length,'abono','abonos')}</small></div></td>
     <td class="num c-bal" data-l="Saldo"><b style="font-weight:650;color:${bal>0?'var(--ink)':'var(--ok)'}">${money(bal)}</b></td>
-    <td class="c-date" data-l="Fecha límite">${bal>0?dateTag(b.date)||'<span class="muted">Sin fecha</span>':'<span class="tag ok">Pagado</span>'}</td>
+    <td class="c-date" data-l="Fecha límite">${!b.value?'<span class="tag">Sin valor</span>':bal>0?dateTag(b.date)||'<span class="muted">Sin fecha</span>':'<span class="tag ok">Pagado</span>'}</td>
     <td class="c-st" data-l="Estado"><select data-chg="bStatus" data-id="${b.id}" style="width:auto;padding:5px 8px" aria-label="Estado de ${esc(b.name)}">${selOpts(BSTATUS,b.status)}</select></td>
     <td class="ra">${bal>0?`<button class="btn sm" data-act="payBudget" data-id="${b.id}">${ic('plus')}Abono</button>`:''}<span class="rowact" style="display:inline-flex"><button class="icon-btn" data-act="editBudget" data-id="${b.id}" aria-label="Editar">${ic('edit')}</button><button class="icon-btn del" data-act="delBudget" data-id="${b.id}" aria-label="Eliminar">${ic('trash')}</button></span></td></tr>`}).join('')||`<tr><td colspan="7"><div class="empty">Aún no hay gastos registrados.<br><button class="btn primary" data-act="addBudget">Registrar el primero</button></div></td></tr>`;
 }
@@ -6129,7 +6136,7 @@ const A={
   cap:a=>{const t=selItem();if(!t)return;const n=t.capacity+(+a.dataset.d);if(n<1||n>30)return;if(!act(()=>setCapacity(t,n)))toast('Quiten invitados de la mesa antes de reducir puestos.',{tone:'bad'})},
   rot:a=>{const it=selItem();if(it)act(()=>{it.rot=((it.rot+(+a.dataset.d))%360+360)%360})},dupSel:()=>dupSel(),delSel:()=>delSel(),
   unseatG:a=>{const g=guest(+a.dataset.gid);if(g)act(()=>unseat(g.id),`${g.name} quedó sin mesa`,{undo:true})},
-  addBudget:()=>{closeQuick();budgetModal()},editBudget:a=>budgetModal(+a.dataset.id),payBudget:a=>payModal(+a.dataset.id),allocModal:()=>allocModal(),
+  addBudget:()=>{closeQuick();budgetModal()},editBudget:a=>{budgetModal(+a.dataset.id);setTimeout(()=>{const f=document.querySelector('#modal [name='+(a.dataset.focus||'name')+']');if(f&&a.dataset.focus){f.focus();f.select&&f.select()}},120)},payBudget:a=>payModal(+a.dataset.id),allocModal:()=>allocModal(),
   delBudget:a=>{const b=byId(db.budgets,a);if(!b)return;$('modal').close();act(()=>{db.budgets=db.budgets.filter(x=>x!==b)},`Eliminaste "${b.name}"`,{undo:true})},
   delPay:a=>{const b=byId(db.budgets,a,'bid');if(!b)return;const p=b.payments.find(x=>x.id===+a.dataset.pid);if(!p)return;act(()=>{b.payments=b.payments.filter(x=>x!==p);b.paid-=p.amount;if(b.status==='Pagado'&&b.paid<b.value)b.status='Reservado'},`Abono de ${money(p.amount)} eliminado`,{undo:true});budgetModal(b.id)},
   addVenue:()=>{closeQuick();venueModal()},editVenue:a=>venueModal(+a.dataset.id),venueMode:a=>{venueMode=a.dataset.v;renderVenues()},
