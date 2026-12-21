@@ -248,7 +248,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET' && op === 'status' && url.searchParams.get('rt')) return send(res, 200, { rt: RT });
     if (req.method === 'GET' && op === 'askstatus') {
-      if (!AI_STATUS || Date.now() - AI_STATUS.at > 30 * 60e3) { try { await aiChat(req, [{ role: 'user', content: 'Responde solo: ok' }], 5); AI_STATUS = { at: Date.now(), ok: true, model: AI_MODEL }; } catch (e) { AI_STATUS = { at: Date.now(), ok: false, error: aiErr(e), detail: String(e.code || '') + ' ' + String(e.message || '').slice(0, 200) }; } }
+      if (!AI_STATUS || Date.now() - AI_STATUS.at > (AI_STATUS.ok ? 30 * 60e3 : 60e3)) { try { await aiChat(req, [{ role: 'user', content: 'Responde solo: ok' }], 5); AI_STATUS = { at: Date.now(), ok: true, model: AI_MODEL }; } catch (e) { AI_STATUS = { at: Date.now(), ok: false, error: aiErr(e), detail: String(e.code || '') + ' ' + String(e.message || '').slice(0, 200) }; } }
       return send(res, 200, AI_STATUS);
     }
     if (req.method === 'GET' && op === 'pinprev') { try { return send(res, 200, await pinPreview(url.searchParams.get('u') || '')); } catch (e) { return send(res, 200, { error: 'No se pudo leer ese link de Pinterest.' }); } }
