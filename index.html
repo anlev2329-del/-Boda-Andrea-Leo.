@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>const BUILD="20261221061412";(function(){var m=document.querySelector('meta[name=viewport]');function fit(){var sw=Math.min(screen.width,screen.height),port=(window.matchMedia&&matchMedia('(orientation: portrait)').matches);if(sw<=480&&port&&sw!==393){m.setAttribute('content','width=393,viewport-fit=cover');document.documentElement.classList.add('fit393')}else{m.setAttribute('content','width=device-width,initial-scale=1,viewport-fit=cover');document.documentElement.classList.remove('fit393')}}fit();addEventListener('orientationchange',function(){setTimeout(fit,50)})})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>const BUILD="20261221062518";(function(){var m=document.querySelector('meta[name=viewport]');function fit(){var sw=Math.min(screen.width,screen.height),port=(window.matchMedia&&matchMedia('(orientation: portrait)').matches);if(sw<=480&&port&&sw!==393){var k=(sw/393).toFixed(4);m.setAttribute('content','width=393,initial-scale='+k+',minimum-scale='+k+',maximum-scale='+k+',user-scalable=no,viewport-fit=cover');document.documentElement.classList.add('fit393')}else{m.setAttribute('content','width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');document.documentElement.classList.remove('fit393')}}fit();var own=function(t){return t&&t.closest&&t.closest('.viewport,.v3d-canvas,.lbx,canvas,.plan,#stage')};document.addEventListener('gesturestart',function(e){e.preventDefault()});document.addEventListener('touchmove',function(e){if(e.touches.length>1&&!own(e.target))e.preventDefault()},{passive:false});addEventListener('orientationchange',function(){setTimeout(fit,50)})})();</script>
 <meta name="theme-color" content="#0b1a2d">
 <script>try{if(/^https?:$/.test(location.protocol)&&!(localStorage.getItem("al_user")&&localStorage.getItem("al_cloud_key")))document.documentElement.classList.add("locked")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -3183,6 +3183,11 @@ a.wa,.icon-btn.wa,.btn.wa{background:#fff!important;color:#1b5e3b!important;bord
 .chat .cmsg .cbub{position:relative;overflow:visible!important}
 .creacts{left:10px!important;right:auto!important;bottom:-16px!important}
 .cmsg.hasre .cbub{margin-bottom:12px}
+/* App estable: sin zoom, sin rebote, sin desplazamiento lateral */
+html,body{overscroll-behavior:none;overflow-x:clip;max-width:100vw}
+body{touch-action:manipulation}
+.main,.app{max-width:100vw;overflow-x:clip}
+img{-webkit-user-drag:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
