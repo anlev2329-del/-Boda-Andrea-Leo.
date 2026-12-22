@@ -27,7 +27,7 @@ const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOK
 const RT = !!(RURL && RTOK);
 async function R(...cmd) { const r = await fetch(RURL, { method: 'POST', headers: { Authorization: 'Bearer ' + RTOK }, body: JSON.stringify(cmd) }); if (!r.ok) throw new Error('redis ' + r.status); return (await r.json()).result; }
 async function RP(cmds) { const r = await fetch(RURL.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + RTOK }, body: JSON.stringify(cmds) }); if (!r.ok) throw new Error('redis ' + r.status); return (await r.json()).map(x => x.result); }
-const MEM = new Map();
+const MEM = new Map(), PING = { at: 0, ok: false };
 const cacheable = p => p.endsWith('.json') && !p.startsWith('boda/media/') && !p.startsWith('boda/backups/');
 async function put(path, body, opts) {
   const r = await blobPut(path, body, opts);
@@ -246,7 +246,7 @@ export default async function handler(req, res) {
     const url = new URL(req.url, 'http://x');
     const op = url.searchParams.get('op');
 
-    if (req.method === 'GET' && op === 'status' && url.searchParams.get('rt')) return send(res, 200, { rt: RT });
+    if (req.method === 'GET' && op === 'status' && url.searchParams.get('rt')) { if (RT && Date.now() - PING.at > 60000) { PING.at = Date.now(); PING.ok = await R('PING').then(x => x === 'PONG').catch(() => false); } return send(res, 200, { rt: RT, ok: RT && PING.ok }); }
     if (op === 'askstatus' || op === 'ask') return send(res, 410, { error: 'El asistente fue retirado.' });
     if (req.method === 'GET' && op === 'askstatus') {
       if (!AI_STATUS || Date.now() - AI_STATUS.at > (AI_STATUS.ok ? 30 * 60e3 : 60e3)) { try { await aiChat(req, [{ role: 'user', content: 'Responde solo: ok' }], 5); AI_STATUS = { at: Date.now(), ok: true, model: AI_MODEL }; } catch (e) { AI_STATUS = { at: Date.now(), ok: false, error: aiErr(e), detail: String(e.code || '') + ' ' + String(e.message || '').slice(0, 200) }; } }
