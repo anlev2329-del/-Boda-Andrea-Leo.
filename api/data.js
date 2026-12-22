@@ -43,9 +43,9 @@ async function readMany(paths, ttl = 20000) {
   if (RT) { try { vers = await R('MGET', ...paths.map(p => 'v:' + p)); } catch (e) { vers = null; } }
   return Promise.all(paths.map(async (p, i) => {
     const m = MEM.get(p), now = Date.now();
-    if (vers) { const rv = vers[i] || '0'; if (m && m.v === rv) return m.val; const val = await readJSON(p).catch(() => null); MEM.set(p, { v: rv, at: now, val }); return val; }
+    if (vers) { const rv = vers[i] || '0'; if (m && m.v === rv && now - m.at < 1800000) return m.val; let val; try { val = await readJSON(p); } catch (e) { return m ? m.val : null; } MEM.set(p, { v: rv, at: now, val }); return val; }
     if (m && now - m.at < ttl) return m.val;
-    const val = await readJSON(p).catch(() => null); MEM.set(p, { v: 't', at: now, val }); return val;
+    let val; try { val = await readJSON(p); } catch (e) { return m ? m.val : null; } MEM.set(p, { v: 't', at: now, val }); return val;
   }));
 }
 const readCached = (p, ttl) => readMany([p], ttl).then(a => a[0]);
