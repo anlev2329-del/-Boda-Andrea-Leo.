@@ -481,7 +481,7 @@ ${ctx}`;
         const out = [];
         const all = await readMany([...mineConvs.map(cpath), 'boda/avatars.json'].concat(RT ? [] : [SIG(me)]), 90000);
         for (const [i, c] of mineConvs.entries()) { const d = all[i]?.json || { messages: [] }; const r = (d.reads || {})[me] || 0; const last = d.messages[d.messages.length - 1] || null;
-          out.push({ c, members: CONVS[c], last, unread: d.messages.filter(m => m.u !== me && m.at > r).length, group: GROUPS[c] ? { name: GROUPS[c].name, emoji: GROUPS[c].emoji, photo: GROUPS[c].photo, by: GROUPS[c].by } : null }); }
+          out.push({ c, members: CONVS[c], last, unread: d.messages.filter(m => m.u !== me && m.at > r && m.kind !== 'del').length, group: GROUPS[c] ? { name: GROUPS[c].name, emoji: GROUPS[c].emoji, photo: GROUPS[c].photo, by: GROUPS[c].by } : null }); }
         const av = all[mineConvs.length]?.json || {};
         const avv = Object.fromEntries(Object.entries(av).map(([k, v]) => [k, String(v.length) + ':' + v.slice(-24)]));
         let sigAt = 0;
@@ -492,10 +492,24 @@ ${ctx}`;
       const c = url.searchParams.get('c') || 'grupo';
       if (!CONVS[c] || !CONVS[c].includes(me)) return send(res, 403, { error: 'No hacen parte de este chat.' });
       const CH = cpath(c);
+      const b = req.method === 'POST' ? await readBody(req) : null;
+      // Escribiendo…: dura 7 segundos y solo existe con Redis
+      if (b && b.ty) { if (RT) await R('SET', 'ty:' + me, c, 'EX', '7').catch(() => {}); return send(res, 200, { ok: true }); }
+      // Dos personas escribiendo a la vez: se guarda de a uno para que ningún mensaje se pierda
+      const lk = 'cl:' + c; let locked = false;
+      if (b && RT) for (let i = 0; i < 25 && !locked; i++) { locked = (await R('SET', lk, me, 'NX', 'EX', '8').catch(() => 'OK')) === 'OK'; if (!locked) await new Promise(z => setTimeout(z, 160)); }
+      const unlock = async () => { if (locked) { locked = false; await R('DEL', lk).catch(() => {}); } };
+      try {
       const cur = (req.method === 'GET' ? await readCached(CH, 10000) : await readJSON(CH).catch(() => null))?.json || { messages: [] };
-      if (req.method === 'GET') { const after = +url.searchParams.get('after') || 0; const re = {}; for (const m of cur.messages.slice(-400)) if (m.re && Object.keys(m.re).length) re[m.id] = m.re; return send(res, 200, { messages: cur.messages.filter(m => m.at > after), reads: cur.reads || {}, re }); }
+      if (req.method === 'GET') { const after = +url.searchParams.get('after') || 0; const re = {}; for (const m of cur.messages.slice(-400)) if (m.re && Object.keys(m.re).length) re[m.id] = m.re;
+        const dl = cur.messages.slice(-400).filter(m => m.kind === 'del').map(m => m.id), on = [], ty = [];
+        if (RT) { const others = CONVS[c].filter(u => u !== me);
+          if (url.searchParams.get('on')) await R('SET', 'pr:' + me, '1', 'EX', '40').catch(() => {});
+          const pv = await R('MGET', ...others.map(u => 'pr:' + u), ...others.map(u => 'ty:' + u)).catch(() => null);
+          if (pv) others.forEach((u, i) => { if (pv[i]) on.push(u); if (pv[i + others.length] === c) ty.push(u); }); }
+        return send(res, 200, { messages: cur.messages.filter(m => m.at > after), reads: cur.reads || {}, re, dl, on, ty }); }
       if (req.method === 'POST') {
-        const b = await readBody(req);
+        
         cur.reads = cur.reads || {};
         let msg = null;
         const REACTS = ['❤️', '😂', '😮', '😢', '🙏', '👍', '🔥', '🥰'];
@@ -509,6 +523,19 @@ ${ctx}`;
           await put(CH, JSON.stringify(cur), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
           return send(res, 200, { ok: true, re: m.re || {} });
         }
+        if (b.del) {
+          const m = cur.messages.find(x => x.id === String(b.del));
+          if (!m) return send(res, 404, { error: 'Ese mensaje ya no está.' });
+          if (m.u !== me) return send(res, 403, { error: 'Solo puedes eliminar tus mensajes.' });
+          const media = m.media; for (const k of Object.keys(m)) if (!['id', 'u', 'at'].includes(k)) delete m[k];
+          m.kind = 'del'; m.text = '';
+          for (const x of cur.messages) if (x.rp && x.rp.id === m.id) x.rp.t = 'Mensaje eliminado';
+          await put(CH, JSON.stringify(cur), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+          if (media) await del(`boda/media/${media}.json`).catch(() => {});
+          return send(res, 200, { ok: true });
+        }
+        const cid = String(b.cid || '').slice(0, 40), dup = cid && cur.messages.slice(-80).find(m => m.cid === cid && m.u === me);
+        if (dup) return send(res, 200, { ok: true, reads: cur.reads, id: dup.id });
         if (b.read) cur.reads[me] = +b.read || Date.now();
         else {
           const text = String(b.text || '').slice(0, 2000).trim();
@@ -520,7 +547,9 @@ ${ctx}`;
           if (!text && !img && !audio && !sticker && !call) return send(res, 400, { error: 'Mensaje vacío.' });
           let at = Date.now(); const last = cur.messages[cur.messages.length - 1]; if (last && last.at >= at) at = last.at + 1;
           const id = at.toString(36) + randomBytes(3).toString('hex');
-          msg = { id, u: me, text, at };
+          msg = { id, u: me, text, at }; if (cid) msg.cid = cid;
+          const q = b.rp && cur.messages.find(x => x.id === String(b.rp) && x.kind !== 'del' && x.kind !== 'call');
+          if (q) msg.rp = { id: q.id, u: q.u, t: (q.kind === 'sticker' ? '💌 Sticker' : q.kind === 'audio' ? '🎤 Nota de voz' : q.kind === 'img' ? '📷 ' + (q.text || 'Foto') : q.text || '').slice(0, 140) };
           if (sticker) { msg.kind = 'sticker'; msg.sticker = sticker; }
           if (call) { msg.kind = 'call'; msg.call = call; }
           if (img || audio) { await put(`boda/media/${id}.json`, JSON.stringify({ c, data: img || audio }), { access: 'private', addRandomSuffix: false, contentType: 'application/json' }); msg.media = id; msg.kind = audio ? 'audio' : 'img'; if (audio) msg.dur = Math.min(600, Math.max(0, +b.dur || 0)); if (img && b.thumb && okData(b.thumb, /^data:image\/jpeg;base64,/, 40000)) msg.thumb = b.thumb; }
@@ -529,9 +558,11 @@ ${ctx}`;
           cur.reads[me] = at;
         }
         await put(CH, JSON.stringify(cur), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+        await unlock();
         if (msg && !(msg.kind === 'call' && msg.call.st === 'ok')) await notifyChat(c, CONVS[c].filter(u => u !== me), me, msg, GROUPS[c] && GROUPS[c].name).catch(() => {});
         return send(res, 200, { ok: true, reads: cur.reads, id: msg && msg.id });
       }
+      } finally { await unlock(); }
     }
     if (op === 'mine' || op === 'shared' || op === 'proposals' || op === 'vote') {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar su espacio.' });
