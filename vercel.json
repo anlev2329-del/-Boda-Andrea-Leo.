@@ -45,5 +45,20 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/reloj.js": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "recordatorios": {
+      "schedule": "*/15 * * * *",
+      "function": "api/reloj"
+    }
+  }
 }

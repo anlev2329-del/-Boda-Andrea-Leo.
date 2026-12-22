@@ -214,9 +214,16 @@ function aiErr(e) {
   if (e && e.code === 429) return 'El asistente está ocupado. Intenten de nuevo en un momento.';
   return 'El asistente no pudo responder ahora. Intenten de nuevo.';
 }
-async function remTick() {
-  const now = Date.now(), doc = await remRead(); doc.sent = doc.sent || {};
-  const due = (doc.list || []).filter(x => x.at <= now + 10 * 60e3 && x.at > now - 6 * 3600e3 && !doc.sent[x.k]);
+const REMN = { chk: 0, next: Infinity };
+async function remNudge() { // con Redis: mira cada 3 min cuál es el próximo aviso y lo envía a tiempo si hay algún teléfono con la app abierta
+  if (!RT) return; const now = Date.now();
+  if (now - REMN.chk > 180e3) { REMN.chk = now; const d = await remRead(); REMN.next = Math.min(Infinity, ...(d.list || []).filter(x => !(d.sent || {})[x.k] && x.at > now - 6 * 3600e3).map(x => x.at)); }
+  if (REMN.next <= now + 20e3) { REMN.next = Infinity; REMN.chk = 0; await remTick(30e3); }
+}
+export async function remTick(ahead = 10 * 60e3) {
+  const now = Date.now(); if (RT) { const l = await R('SET', 'remlock', String(now), 'NX', 'EX', '40').catch(() => 'OK'); if (!l) return { busy: true }; }
+  const doc = await remRead(); doc.sent = doc.sent || {};
+  const due = (doc.list || []).filter(x => x.at <= now + ahead && x.at > now - 6 * 3600e3 && !doc.sent[x.k]);
   if (!due.length) return { due: 0 };
   const byUser = {};
   due.forEach(x => x.to.forEach(u => (byUser[u] = byUser[u] || []).push(x)));
@@ -470,6 +477,7 @@ ${ctx}`;
         res.setHeader('Cache-Control', 'private, max-age=31536000'); return send(res, 200, { data: m.data });
       }
       if (op === 'chats') {
+        await remNudge().catch(() => {});
         const out = [];
         const all = await readMany([...mineConvs.map(cpath), 'boda/avatars.json'].concat(RT ? [] : [SIG(me)]), 90000);
         for (const [i, c] of mineConvs.entries()) { const d = all[i]?.json || { messages: [] }; const r = (d.reads || {})[me] || 0; const last = d.messages[d.messages.length - 1] || null;
