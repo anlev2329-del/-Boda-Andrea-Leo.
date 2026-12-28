@@ -564,6 +564,31 @@ ${ctx}`;
       }
       } finally { await unlock(); }
     }
+    // Nuestro hogar: lista y presupuesto para vivir juntos. Solo Andrea y Leo.
+    if (op === 'home') {
+      if (me !== 'andrea' && me !== 'leo') return send(res, 403, { error: 'Este espacio es solo de Andrea y Leo.' });
+      const HP = 'boda/private/home.json', empty = { items: [], target: 0, rev: 0 };
+      if (req.method === 'GET') return send(res, 200, (await readCached(HP, 10000))?.json || empty);
+      if (req.method === 'POST') {
+        const b = await readBody(req), ops = Array.isArray(b.ops) ? b.ops.slice(0, 200) : [];
+        const str = (v, n) => String(v || '').trim().slice(0, n), num = (v, m) => Math.min(m, Math.max(0, Math.round(+v || 0)));
+        let locked = false; if (RT) for (let i = 0; i < 25 && !locked; i++) { locked = (await R('SET', 'cl:home', me, 'NX', 'EX', '8').catch(() => 'OK')) === 'OK'; if (!locked) await new Promise(z => setTimeout(z, 160)); }
+        try {
+          let doc; try { doc = (await readJSON(HP))?.json || empty; } catch (e) { return send(res, 503, { error: 'La nube no respondió. Se reintentará.' }); }
+          for (const o of ops) {
+            if (o.del) doc.items = doc.items.filter(x => x.id !== String(o.del));
+            else if (o.target !== undefined) doc.target = num(o.target, 1e11);
+            else if (o.set && str(o.set.id, 40) && str(o.set.name, 80)) {
+              const v = o.set, it = { id: str(v.id, 40), name: str(v.name, 80), room: str(v.room, 40) || 'Otros', qty: num(v.qty, 999) || 1, price: num(v.price, 1e10), st: ['buy', 'done', 'have'].includes(v.st) ? v.st : 'buy', later: !!v.later, store: str(v.store, 80), link: /^https?:\/\//i.test(str(v.link, 600)) ? str(v.link, 600) : '', note: str(v.note, 400), by: v.by === 'leo' ? 'leo' : 'andrea', at: +v.at || Date.now() };
+              const i = doc.items.findIndex(x => x.id === it.id); if (i >= 0) doc.items[i] = it; else if (doc.items.length < 1000) doc.items.push(it);
+            }
+          }
+          doc.rev = (+doc.rev || 0) + 1;
+          await put(HP, JSON.stringify(doc), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+          return send(res, 200, doc);
+        } finally { if (locked) await R('DEL', 'cl:home').catch(() => {}); }
+      }
+    }
     if (op === 'mine' || op === 'shared' || op === 'proposals' || op === 'vote') {
       if (!me) return send(res, 403, { error: 'Entren con su clave personal para usar su espacio.' });
       const path = u => `boda/private/${u}.json`;
